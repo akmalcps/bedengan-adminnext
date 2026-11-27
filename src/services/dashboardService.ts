@@ -17,6 +17,35 @@ export interface ActivityItem {
   time: string;
 }
 
+export interface AiAnalytics {
+  total_chats: number;
+  avg_response_time_ms: number;
+  total_flagged_injection: number;
+  topic_distribution: Record<string, number>;
+}
+
+export interface ReviewDistribution {
+  average_rating: number;
+  total_reviews: number;
+  ratings: Record<string, number>;
+}
+
+export interface AuditLogItem {
+  id: number | string;
+  created_at: string;
+  actor: string;
+  method: string;
+  endpoint: string;
+  status_code: number;
+  latency_ms: number;
+}
+
+export interface DashboardAnalytics {
+  ai_analytics: AiAnalytics;
+  review_distribution: ReviewDistribution;
+  recent_audit_logs: AuditLogItem[];
+}
+
 export const dashboardService = {
   getStats: async (): Promise<DashboardStats> => {
     try {
@@ -76,8 +105,46 @@ export const dashboardService = {
       ];
     }
   },
+
+  getAnalytics: async (): Promise<DashboardAnalytics> => {
+    try {
+      const response = await apiClient<any>('/home/analytics');
+      const data = response?.data || response || {};
+
+      return {
+        ai_analytics: {
+          total_chats: Number(data.ai_analytics?.total_chats ?? 0),
+          avg_response_time_ms: Number(data.ai_analytics?.avg_response_time_ms ?? 0),
+          total_flagged_injection: Number(data.ai_analytics?.total_flagged_injection ?? 0),
+          topic_distribution: data.ai_analytics?.topic_distribution || {},
+        },
+        review_distribution: {
+          average_rating: Number(data.review_distribution?.average_rating ?? 0),
+          total_reviews: Number(data.review_distribution?.total_reviews ?? 0),
+          ratings: data.review_distribution?.ratings || { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+        },
+        recent_audit_logs: Array.isArray(data.recent_audit_logs) ? data.recent_audit_logs : [],
+      };
+    } catch {
+      return {
+        ai_analytics: {
+          total_chats: 0,
+          avg_response_time_ms: 0,
+          total_flagged_injection: 0,
+          topic_distribution: {},
+        },
+        review_distribution: {
+          average_rating: 0,
+          total_reviews: 0,
+          ratings: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+        },
+        recent_audit_logs: [],
+      };
+    }
+  },
 };
 
 export const getDashboardStats = dashboardService.getStats;
 export const getPendingApplications = dashboardService.getPendingApplications;
 export const getRecentActivities = dashboardService.getRecentActivities;
+export const getDashboardAnalytics = dashboardService.getAnalytics;
