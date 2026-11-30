@@ -17,6 +17,7 @@ import {
   Bot,
   Star,
   ShieldAlert,
+  ShieldCheck,
   Clock,
   Activity,
 } from 'lucide-react';
@@ -70,7 +71,9 @@ export default function DashboardView() {
     return (
       <div className="p-12 flex flex-col items-center justify-center gap-3 text-red-600">
         <AlertCircle size={32} />
-        <p className="text-sm font-medium">Gagal memuat data dashboard: {error.message || 'Terjadi kesalahan'}</p>
+        <p className="text-sm font-medium">
+          Gagal memuat data dashboard: {error.message || 'Terjadi kesalahan'}
+        </p>
         <button
           onClick={() => mutate()}
           className="mt-2 px-4 py-2 bg-[#85BB45] text-white rounded-lg text-xs font-semibold"
@@ -90,19 +93,39 @@ export default function DashboardView() {
   };
   const pendingApps = data?.pendingApps || [];
   const activities = data?.activities || [];
-  const analytics = data?.analytics;
-  const aiAnalytics = analytics?.ai_analytics || {
+
+  const rawAnalytics = (data?.analytics || {}) as any;
+  const aiAnalytics = rawAnalytics.ai_analytics || {
     total_chats: 0,
     avg_response_time_ms: 0,
     total_flagged_injection: 0,
-    topic_distribution: {},
+    topic_distribution: [],
   };
-  const reviewDist = analytics?.review_distribution || {
+
+  const rawTopicDist = aiAnalytics.topic_distribution;
+  const normalizedTopics: Array<{ topic: string; count: number }> = Array.isArray(rawTopicDist)
+    ? rawTopicDist.map((item: any) => ({
+      topic: String(item?.detected_topic ?? item?.topic ?? 'umum'),
+      count: Number(item?.total ?? item?.count ?? 0),
+    }))
+    : Object.entries(rawTopicDist || {}).map(([topic, count]) => ({
+      topic,
+      count: Number(count ?? 0),
+    }));
+
+  const totalTopicCount = normalizedTopics.reduce((sum, item) => sum + item.count, 0);
+
+  const reviewDist = rawAnalytics.review_distribution || {
     average_rating: 0,
     total_reviews: 0,
-    ratings: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+    distribution: [],
   };
-  const auditLogs = analytics?.recent_audit_logs || [];
+  const averageRating = Number(reviewDist.average_rating ?? 0);
+  const totalReviews = Number(reviewDist.total_reviews ?? 0);
+
+  const auditLogs: any[] = Array.isArray(rawAnalytics.recent_audit_logs)
+    ? rawAnalytics.recent_audit_logs
+    : [];
 
   const statCards = [
     {
@@ -143,7 +166,7 @@ export default function DashboardView() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       {/* Header */}
       <div>
         <h2 className="text-xl sm:text-2xl font-bold text-[#1C2B20]">Dashboard Admin</h2>
@@ -153,21 +176,21 @@ export default function DashboardView() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {statCards.map((item, index) => {
           const Icon = item.icon;
           return (
             <div
               key={index}
-              className="bg-white rounded-2xl p-5 border border-[#d4e0d7] shadow-xs hover:shadow-md transition flex items-center gap-4"
+              className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#d4e0d7] shadow-xs hover:shadow-md transition flex items-center gap-3"
             >
               <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${item.bgColor} ${item.iconColor}`}
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.bgColor} ${item.iconColor}`}
               >
-                <Icon size={26} />
+                <Icon size={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#8b9d91] truncate">{item.title}</p>
+                <p className="text-xs font-semibold text-[#8b9d91] leading-snug">{item.title}</p>
                 <p className="text-2xl font-extrabold text-[#1C2B20] mt-0.5">{item.count}</p>
               </div>
             </div>
@@ -212,196 +235,234 @@ export default function DashboardView() {
         </div>
       </div>
 
-      {/* 2-Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Pending Reviews */}
-        <div className="lg:col-span-2 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#1C2B20]">Pengajuan Menunggu Review</h3>
-            <Link
-              href="/admin/pendaftaran"
-              className="text-xs font-semibold text-[#85BB45] hover:underline"
-            >
-              Lihat Semua &rarr;
-            </Link>
-          </div>
+      {/* Balanced Bento Grid (No Empty Middle Gap) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left 2 Columns: Pending Reviews + AI Assistant Analytics stacked seamlessly */}
+        <div className="lg:col-span-2 flex flex-col gap-6">
+          {/* Pending Reviews */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#1C2B20]">Pengajuan Menunggu Review</h3>
+              <Link
+                href="/admin/pendaftaran"
+                className="text-xs font-semibold text-[#85BB45] hover:underline"
+              >
+                Lihat Semua &rarr;
+              </Link>
+            </div>
 
-          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-4 sm:p-5 shadow-xs">
-            {pendingApps.length > 0 ? (
-              <div className="divide-y divide-[#d4e0d7]/70">
-                {pendingApps.map((app) => (
-                  <div
-                    key={app.id}
-                    className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#1C2B20] truncate">
-                        {app.businessName}
-                      </p>
-                      <p className="text-xs text-[#8b9d91] truncate mt-0.5">
-                        {app.category} • {app.applicantName}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => router.push(`/admin/pendaftaran/${app.id}`)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#85BB45]/15 text-[#3F6900] hover:bg-[#85BB45] hover:text-white text-xs font-semibold transition shrink-0"
+            <div className="bg-white rounded-2xl border border-[#d4e0d7] p-4 sm:p-5 shadow-xs">
+              {pendingApps.length > 0 ? (
+                <div className="divide-y divide-[#d4e0d7]/70">
+                  {pendingApps.map((app) => (
+                    <div
+                      key={app.id}
+                      className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                     >
-                      <span>Review</span>
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-[#8b9d91] text-center py-6">
-                Tidak ada pengajuan baru saat ini.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Recent Activities */}
-        <div className="space-y-3">
-          <h3 className="text-base font-bold text-[#1C2B20]">Aktivitas Terbaru</h3>
-          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs">
-            <div className="space-y-4">
-              {activities.map((act) => (
-                <div key={act.id} className="flex items-start gap-3">
-                  <span className="w-2 h-2 rounded-full bg-[#85BB45] mt-1.5 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-[#1C2B20] leading-snug">
-                      {act.message}
-                    </p>
-                    <span className="text-[10px] text-[#8b9d91] block mt-0.5">{act.time}</span>
-                  </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#1C2B20] truncate">
+                          {app.businessName}
+                        </p>
+                        <p className="text-xs text-[#8b9d91] truncate mt-0.5">
+                          {app.category} • {app.applicantName}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => router.push(`/admin/pendaftaran/${app.id}`)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#85BB45]/15 text-[#3F6900] hover:bg-[#85BB45] hover:text-white text-xs font-semibold transition shrink-0"
+                      >
+                        <span>Review</span>
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <p className="text-xs text-[#8b9d91] text-center py-4">
+                  Tidak ada pengajuan baru saat ini.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* AI Assistant Analytics */}
+          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center">
+                  <Bot size={20} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#1C2B20]">Analitik AI Assistant</h3>
+                  <p className="text-xs text-[#8b9d91]">
+                    Performa RAG knowledge base dan keamanan interaksi chatbot
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF5EA] text-[#3F6900] text-[11px] font-semibold">
+                <ShieldCheck size={13} />
+                Guardrail PII &amp; Injection Aktif
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="p-3.5 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
+                <p className="text-[11px] font-semibold text-[#8b9d91]">Total Chat</p>
+                <p className="text-xl font-extrabold text-[#1C2B20] mt-0.5">
+                  {Number(aiAnalytics.total_chats ?? 0)}
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-[#8b9d91]">
+                  <Clock size={12} />
+                  <span>Rata-rata Latensi</span>
+                </div>
+                <p className="text-xl font-extrabold text-[#1C2B20] mt-0.5">
+                  {Math.round(Number(aiAnalytics.avg_response_time_ms ?? 0))}{' '}
+                  <span className="text-xs font-semibold text-[#4a5c50]">ms</span>
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/70">
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-700">
+                  <ShieldAlert size={12} />
+                  <span>Injeksi Diblokir</span>
+                </div>
+                <p className="text-xl font-extrabold text-rose-700 mt-0.5">
+                  {Number(aiAnalytics.total_flagged_injection ?? 0)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-[#1C2B20]">Distribusi Topik Pertanyaan</p>
+                <span className="text-[11px] text-[#8b9d91]">{totalTopicCount} interaksi</span>
+              </div>
+              {normalizedTopics.length > 0 ? (
+                <div className="space-y-2">
+                  {normalizedTopics.map((item, idx) => {
+                    const pct =
+                      totalTopicCount > 0 ? Math.round((item.count / totalTopicCount) * 100) : 0;
+                    return (
+                      <div key={`${item.topic}-${idx}`} className="flex items-center gap-3 text-xs">
+                        <span className="w-24 font-semibold text-[#1C2B20] capitalize truncate shrink-0">
+                          {item.topic}
+                        </span>
+                        <div className="flex-1 h-2.5 rounded-full bg-[#EEF5EA] overflow-hidden">
+                          <div
+                            className="h-full bg-[#85BB45] rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="w-14 text-right font-semibold text-[#4a5c50] shrink-0">
+                          {item.count} ({pct}%)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-[#8b9d91] italic">Belum ada data topik interaksi.</p>
+              )}
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Analytics Row: AI Assistant & Review Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* AI Assistant Analytics */}
-        <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center">
-                <Bot size={20} />
+        {/* Right 1 Column: Review Distribution + Compact Recent Activities */}
+        <div className="flex flex-col gap-6">
+          {/* Review Distribution */}
+          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                  <Star size={20} className="fill-amber-500 text-amber-500" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#1C2B20]">Rating Ulasan</h3>
+                  <p className="text-xs text-[#8b9d91]">Distribusi bintang 1–5</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-[#1C2B20]">Analitik AI Assistant</h3>
-                <p className="text-xs text-[#8b9d91]">Performa dan keamanan interaksi chatbot</p>
+              <div className="text-right shrink-0">
+                <p className="text-xl font-extrabold text-[#1C2B20]">
+                  {averageRating.toFixed(1)}
+                  <span className="text-xs font-semibold text-[#8b9d91]"> / 5.0</span>
+                </p>
+                <p className="text-[11px] text-[#8b9d91]">{totalReviews} ulasan</p>
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="p-3 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
-              <p className="text-[11px] font-semibold text-[#8b9d91]">Total Chat</p>
-              <p className="text-lg font-extrabold text-[#1C2B20] mt-0.5">
-                {aiAnalytics.total_chats}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-[#8b9d91]">
-                <Clock size={12} />
-                <span>Rata-rata</span>
-              </div>
-              <p className="text-lg font-extrabold text-[#1C2B20] mt-0.5">
-                {aiAnalytics.avg_response_time_ms} <span className="text-xs font-semibold">ms</span>
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200/70">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-700">
-                <ShieldAlert size={12} />
-                <span>Flagged</span>
-              </div>
-              <p className="text-lg font-extrabold text-rose-700 mt-0.5">
-                {aiAnalytics.total_flagged_injection}
-              </p>
-            </div>
-          </div>
+            <div className="space-y-2.5">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const distArray = Array.isArray(reviewDist.distribution)
+                  ? reviewDist.distribution
+                  : [];
+                const distItem = distArray.find((item: any) => Number(item?.rating) === star);
+                const count = distItem
+                  ? Number(distItem.count ?? distItem.total ?? 0)
+                  : Number(reviewDist.ratings?.[String(star)] ?? 0);
+                const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
 
-          <div className="space-y-2">
-            <p className="text-xs font-bold text-[#1C2B20]">Distribusi Topik</p>
-            {Object.keys(aiAnalytics.topic_distribution).length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(aiAnalytics.topic_distribution).map(([topic, count]) => (
-                  <span
-                    key={topic}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF5EA] text-[#3F6900] text-xs font-semibold"
-                  >
-                    <span className="capitalize">{topic}</span>
-                    <span className="px-1.5 py-0.2 rounded-full bg-white text-[10px] font-bold">
+                return (
+                  <div key={star} className="flex items-center gap-2.5 text-xs">
+                    <span className="w-9 font-semibold text-[#1C2B20] flex items-center gap-1 shrink-0">
+                      {star} <Star size={12} className="fill-amber-400 text-amber-400" />
+                    </span>
+                    <div className="flex-1 h-2.5 rounded-full bg-amber-100/70 overflow-hidden">
+                      <div
+                        className="h-full bg-amber-400 rounded-full transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-6 text-right font-semibold text-[#4a5c50] shrink-0">
                       {count}
                     </span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-[#8b9d91] italic">Belum ada data topik interaksi.</p>
-            )}
-          </div>
-        </div>
-
-        {/* Review Distribution */}
-        <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
-                <Star size={20} className="fill-amber-500 text-amber-500" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-[#1C2B20]">Rating &amp; Ulasan Pengunjung</h3>
-                <p className="text-xs text-[#8b9d91]">Distribusi penilaian bintang 1–5</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xl font-extrabold text-[#1C2B20]">
-                {reviewDist.average_rating.toFixed(1)}
-                <span className="text-xs font-semibold text-[#8b9d91]"> / 5.0</span>
-              </p>
-              <p className="text-[11px] text-[#8b9d91]">{reviewDist.total_reviews} ulasan</p>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {['5', '4', '3', '2', '1'].map((star) => {
-              const count = Number(reviewDist.ratings?.[star] ?? 0);
-              const pct =
-                reviewDist.total_reviews > 0
-                  ? Math.round((count / reviewDist.total_reviews) * 100)
-                  : 0;
-              return (
-                <div key={star} className="flex items-center gap-3 text-xs">
-                  <span className="w-10 font-semibold text-[#1C2B20] flex items-center gap-1 shrink-0">
-                    {star} <Star size={12} className="fill-amber-400 text-amber-400" />
-                  </span>
-                  <div className="flex-1 h-2.5 rounded-full bg-[#EEF5EA] overflow-hidden">
-                    <div
-                      className="h-full bg-[#85BB45] rounded-full transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
                   </div>
-                  <span className="w-10 text-right font-semibold text-[#4a5c50] shrink-0">
-                    {count}
-                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Recent Activities (Capped to 4 items to match column height) */}
+          <div className="space-y-3">
+            <h3 className="text-base font-bold text-[#1C2B20]">Aktivitas Terbaru</h3>
+            <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs">
+              {activities.length > 0 ? (
+                <div className="space-y-3.5">
+                  {activities.slice(0, 4).map((act) => (
+                    <div key={act.id} className="flex items-start gap-3">
+                      <span className="w-2 h-2 rounded-full bg-[#85BB45] mt-1.5 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-[#1C2B20] leading-snug">
+                          {act.message}
+                        </p>
+                        <span className="text-[10px] text-[#8b9d91] block mt-0.5">{act.time}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              );
-            })}
+              ) : (
+                <p className="text-xs text-[#8b9d91] text-center py-4">Belum ada aktivitas.</p>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Recent Audit Logs Table */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Activity size={18} className="text-[#85BB45]" />
-          <h3 className="text-base font-bold text-[#1C2B20]">Log Aktivitas Sistem Terbaru</h3>
+      {/* Recent Audit Logs Card */}
+      <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center">
+            <Activity size={20} />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-[#1C2B20]">Audit Log Sistem &amp; API</h3>
+            <p className="text-xs text-[#8b9d91]">
+              Rekam jejak mutasi data dan akses endpoint terbaru
+            </p>
+          </div>
         </div>
-        <div className="bg-white rounded-2xl border border-[#d4e0d7] shadow-xs overflow-hidden">
+
+        <div className="rounded-xl border border-[#d4e0d7] overflow-hidden">
           {auditLogs.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -415,41 +476,64 @@ export default function DashboardView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#d4e0d7]/60 text-xs">
-                  {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#EEF5EA]/30 transition">
-                      <td className="py-3 px-4 sm:px-6 text-[#4a5c50] whitespace-nowrap">
-                        {log.created_at
-                          ? new Date(log.created_at).toLocaleString('id-ID', {
+                  {auditLogs.map((log) => {
+                    const method = String(log.http_method || log.method || 'GET').toUpperCase();
+                    const methodColor =
+                      method === 'POST'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : method === 'PUT' || method === 'PATCH'
+                          ? 'bg-amber-100 text-amber-700'
+                          : method === 'DELETE'
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-slate-100 text-slate-700';
+                    const actorName = log.admin_name || log.actor;
+                    const statusCode = Number(log.status_code ?? 200);
+
+                    return (
+                      <tr key={log.id} className="hover:bg-[#EEF5EA]/30 transition">
+                        <td className="py-3 px-4 sm:px-6 text-[#4a5c50] whitespace-nowrap">
+                          {log.created_at
+                            ? new Date(log.created_at).toLocaleString('id-ID', {
                               day: '2-digit',
                               month: 'short',
                               hour: '2-digit',
                               minute: '2-digit',
                             })
-                          : '-'}
-                      </td>
-                      <td className="py-3 px-4 sm:px-6 font-semibold text-[#1C2B20]">
-                        {log.actor || 'System'}
-                      </td>
-                      <td className="py-3 px-4 sm:px-6 font-mono text-[11px] text-[#4a5c50]">
-                        <span className="font-bold text-[#3F6900] mr-1.5">{log.method}</span>
-                        <span>{log.endpoint}</span>
-                      </td>
-                      <td className="py-3 px-4 sm:px-6">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            log.status_code >= 200 && log.status_code < 300
-                              ? 'bg-[#85BB45]/15 text-[#3F6900]'
-                              : 'bg-rose-100 text-rose-700'
-                          }`}
-                        >
-                          {log.status_code}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 sm:px-6 text-right font-medium text-[#4a5c50]">
-                        {log.latency_ms} ms
-                      </td>
-                    </tr>
-                  ))}
+                            : '-'}
+                        </td>
+                        <td className="py-3 px-4 sm:px-6">
+                          {actorName ? (
+                            <span className="font-semibold text-[#1C2B20]">{actorName}</span>
+                          ) : (
+                            <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                              Public
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 sm:px-6 font-mono text-[11px] text-[#4a5c50]">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mr-2 ${methodColor}`}
+                          >
+                            {method}
+                          </span>
+                          <span>{log.endpoint}</span>
+                        </td>
+                        <td className="py-3 px-4 sm:px-6">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCode >= 200 && statusCode < 300
+                                ? 'bg-[#85BB45]/15 text-[#3F6900]'
+                                : 'bg-rose-100 text-rose-700'
+                              }`}
+                          >
+                            {statusCode}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 sm:px-6 text-right font-medium text-[#4a5c50]">
+                          {Number(log.latency_ms ?? 0)} ms
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -24,16 +24,24 @@ export interface AiAnalytics {
   topic_distribution: Record<string, number>;
 }
 
+export interface ReviewDistributionItem {
+  rating: number | string;
+  count?: number;
+  total?: number;
+}
+
 export interface ReviewDistribution {
   average_rating: number;
   total_reviews: number;
-  ratings: Record<string, number>;
+  ratings?: Record<string, number>;
+  distribution?: ReviewDistributionItem[];
 }
 
 export interface AuditLogItem {
   id: number | string;
   created_at: string;
-  actor: string;
+  actor?: string | null;
+  admin_name?: string | null;
   method: string;
   endpoint: string;
   status_code: number;
@@ -122,6 +130,9 @@ export const dashboardService = {
           average_rating: Number(data.review_distribution?.average_rating ?? 0),
           total_reviews: Number(data.review_distribution?.total_reviews ?? 0),
           ratings: data.review_distribution?.ratings || { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+          distribution: Array.isArray(data.review_distribution?.distribution)
+            ? data.review_distribution.distribution
+            : [],
         },
         recent_audit_logs: Array.isArray(data.recent_audit_logs) ? data.recent_audit_logs : [],
       };
@@ -137,6 +148,7 @@ export const dashboardService = {
           average_rating: 0,
           total_reviews: 0,
           ratings: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+          distribution: [],
         },
         recent_audit_logs: [],
       };
