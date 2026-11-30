@@ -129,35 +129,35 @@ export default function DashboardView() {
 
   const statCards = [
     {
-      title: 'Total Kawasan Camping',
+      title: 'Kawasan Camping',
       count: stats.totalKawasan,
       icon: Trees,
       bgColor: 'bg-[#85BB45]/15',
       iconColor: 'text-[#3F6900]',
     },
     {
-      title: 'Total Warung & Kuliner',
+      title: 'Warung & Kuliner',
       count: stats.totalWarung,
       icon: UtensilsCrossed,
       bgColor: 'bg-emerald-500/10',
       iconColor: 'text-emerald-700',
     },
     {
-      title: 'Total Rental Camping',
+      title: 'Rental Camping',
       count: stats.totalRental,
       icon: Tent,
       bgColor: 'bg-[#1C2B20]/10',
       iconColor: 'text-[#1C2B20]',
     },
     {
-      title: 'Total Fotografer',
+      title: 'Fotografer',
       count: stats.totalFotografer,
       icon: Camera,
       bgColor: 'bg-[#4a5c50]/10',
       iconColor: 'text-[#4a5c50]',
     },
     {
-      title: 'Pendaftaran Menunggu',
+      title: 'Pengajuan Baru',
       count: stats.pendingPendaftaran,
       icon: ClipboardList,
       bgColor: 'bg-amber-500/15',
@@ -166,7 +166,7 @@ export default function DashboardView() {
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-7 pb-6">
       {/* Header */}
       <div>
         <h2 className="text-xl sm:text-2xl font-bold text-[#1C2B20]">Dashboard Admin</h2>
@@ -182,7 +182,7 @@ export default function DashboardView() {
           return (
             <div
               key={index}
-              className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#d4e0d7] shadow-xs hover:shadow-md transition flex items-center gap-3"
+              className="bg-white rounded-2xl p-4 border border-[#d4e0d7] shadow-xs hover:shadow-md transition flex items-center gap-3.5"
             >
               <div
                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.bgColor} ${item.iconColor}`}
@@ -191,7 +191,9 @@ export default function DashboardView() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[#8b9d91] leading-snug">{item.title}</p>
-                <p className="text-2xl font-extrabold text-[#1C2B20] mt-0.5">{item.count}</p>
+                <p className="text-2xl font-extrabold text-[#1C2B20] tabular-nums mt-0.5">
+                  {item.count}
+                </p>
               </div>
             </div>
           );
@@ -235,9 +237,9 @@ export default function DashboardView() {
         </div>
       </div>
 
-      {/* Balanced Bento Grid (No Empty Middle Gap) */}
+      {/* Balanced 2-Column Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left 2 Columns: Pending Reviews + AI Assistant Analytics stacked seamlessly */}
+        {/* Left 2 Columns: Pending Reviews (Top) + AI Assistant Analytics (Bottom) */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Pending Reviews */}
           <div className="space-y-3">
@@ -289,35 +291,35 @@ export default function DashboardView() {
           <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center shrink-0">
                   <Bot size={20} />
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#1C2B20]">Analitik AI Assistant</h3>
                   <p className="text-xs text-[#8b9d91]">
-                    Performa RAG knowledge base dan keamanan interaksi chatbot
+                    Ringkasan pertanyaan pengunjung dan keamanan chat
                   </p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF5EA] text-[#3F6900] text-[11px] font-semibold">
                 <ShieldCheck size={13} />
-                Guardrail PII &amp; Injection Aktif
+                Filter Keamanan Aktif
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="p-3.5 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
                 <p className="text-[11px] font-semibold text-[#8b9d91]">Total Chat</p>
-                <p className="text-xl font-extrabold text-[#1C2B20] mt-0.5">
+                <p className="text-xl font-extrabold text-[#1C2B20] tabular-nums mt-0.5">
                   {Number(aiAnalytics.total_chats ?? 0)}
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-[#EEF5EA]/50 border border-[#d4e0d7]/70">
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-[#8b9d91]">
                   <Clock size={12} />
-                  <span>Rata-rata Latensi</span>
+                  <span>Kecepatan Respon</span>
                 </div>
-                <p className="text-xl font-extrabold text-[#1C2B20] mt-0.5">
+                <p className="text-xl font-extrabold text-[#1C2B20] tabular-nums mt-0.5">
                   {Math.round(Number(aiAnalytics.avg_response_time_ms ?? 0))}{' '}
                   <span className="text-xs font-semibold text-[#4a5c50]">ms</span>
                 </p>
@@ -325,9 +327,9 @@ export default function DashboardView() {
               <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/70">
                 <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-700">
                   <ShieldAlert size={12} />
-                  <span>Injeksi Diblokir</span>
+                  <span>Pesan Diblokir</span>
                 </div>
-                <p className="text-xl font-extrabold text-rose-700 mt-0.5">
+                <p className="text-xl font-extrabold text-rose-700 tabular-nums mt-0.5">
                   {Number(aiAnalytics.total_flagged_injection ?? 0)}
                 </p>
               </div>
@@ -336,7 +338,9 @@ export default function DashboardView() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-[#1C2B20]">Distribusi Topik Pertanyaan</p>
-                <span className="text-[11px] text-[#8b9d91]">{totalTopicCount} interaksi</span>
+                <span className="text-[11px] text-[#8b9d91] tabular-nums">
+                  {totalTopicCount} interaksi
+                </span>
               </div>
               {normalizedTopics.length > 0 ? (
                 <div className="space-y-2">
@@ -354,7 +358,7 @@ export default function DashboardView() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span className="w-14 text-right font-semibold text-[#4a5c50] shrink-0">
+                        <span className="w-14 text-right font-semibold text-[#4a5c50] tabular-nums shrink-0">
                           {item.count} ({pct}%)
                         </span>
                       </div>
@@ -368,61 +372,9 @@ export default function DashboardView() {
           </div>
         </div>
 
-        {/* Right 1 Column: Review Distribution + Compact Recent Activities */}
+        {/* Right 1 Column: Recent Activities (Top) + Review Distribution (Bottom) */}
         <div className="flex flex-col gap-6">
-          {/* Review Distribution */}
-          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-                  <Star size={20} className="fill-amber-500 text-amber-500" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-[#1C2B20]">Rating Ulasan</h3>
-                  <p className="text-xs text-[#8b9d91]">Distribusi bintang 1–5</p>
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-xl font-extrabold text-[#1C2B20]">
-                  {averageRating.toFixed(1)}
-                  <span className="text-xs font-semibold text-[#8b9d91]"> / 5.0</span>
-                </p>
-                <p className="text-[11px] text-[#8b9d91]">{totalReviews} ulasan</p>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const distArray = Array.isArray(reviewDist.distribution)
-                  ? reviewDist.distribution
-                  : [];
-                const distItem = distArray.find((item: any) => Number(item?.rating) === star);
-                const count = distItem
-                  ? Number(distItem.count ?? distItem.total ?? 0)
-                  : Number(reviewDist.ratings?.[String(star)] ?? 0);
-                const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
-
-                return (
-                  <div key={star} className="flex items-center gap-2.5 text-xs">
-                    <span className="w-9 font-semibold text-[#1C2B20] flex items-center gap-1 shrink-0">
-                      {star} <Star size={12} className="fill-amber-400 text-amber-400" />
-                    </span>
-                    <div className="flex-1 h-2.5 rounded-full bg-amber-100/70 overflow-hidden">
-                      <div
-                        className="h-full bg-amber-400 rounded-full transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="w-6 text-right font-semibold text-[#4a5c50] shrink-0">
-                      {count}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Recent Activities (Capped to 4 items to match column height) */}
+          {/* Recent Activities */}
           <div className="space-y-3">
             <h3 className="text-base font-bold text-[#1C2B20]">Aktivitas Terbaru</h3>
             <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs">
@@ -445,13 +397,65 @@ export default function DashboardView() {
               )}
             </div>
           </div>
+
+          {/* Review Distribution */}
+          <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                  <Star size={20} className="fill-amber-500 text-amber-500" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#1C2B20]">Rating Ulasan</h3>
+                  <p className="text-xs text-[#8b9d91]">Distribusi bintang 1–5</p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-xl font-extrabold text-[#1C2B20] tabular-nums">
+                  {averageRating.toFixed(1)}
+                  <span className="text-xs font-semibold text-[#8b9d91]"> / 5.0</span>
+                </p>
+                <p className="text-[11px] text-[#8b9d91] tabular-nums">{totalReviews} ulasan</p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const distArray = Array.isArray(reviewDist.distribution)
+                  ? reviewDist.distribution
+                  : [];
+                const distItem = distArray.find((item: any) => Number(item?.rating) === star);
+                const count = distItem
+                  ? Number(distItem.count ?? distItem.total ?? 0)
+                  : Number(reviewDist.ratings?.[String(star)] ?? 0);
+                const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+
+                return (
+                  <div key={star} className="flex items-center gap-2.5 text-xs">
+                    <span className="w-9 font-semibold text-[#1C2B20] flex items-center gap-1 tabular-nums shrink-0">
+                      {star} <Star size={12} className="fill-amber-400 text-amber-400" />
+                    </span>
+                    <div className="flex-1 h-2.5 rounded-full bg-amber-100/70 overflow-hidden">
+                      <div
+                        className="h-full bg-amber-400 rounded-full transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="w-6 text-right font-semibold text-[#4a5c50] tabular-nums shrink-0">
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Recent Audit Logs Card */}
       <div className="bg-white rounded-2xl border border-[#d4e0d7] p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#85BB45]/15 text-[#3F6900] flex items-center justify-center shrink-0">
             <Activity size={20} />
           </div>
           <div>
@@ -491,7 +495,7 @@ export default function DashboardView() {
 
                     return (
                       <tr key={log.id} className="hover:bg-[#EEF5EA]/30 transition">
-                        <td className="py-3 px-4 sm:px-6 text-[#4a5c50] whitespace-nowrap">
+                        <td className="py-3 px-4 sm:px-6 text-[#4a5c50] tabular-nums whitespace-nowrap">
                           {log.created_at
                             ? new Date(log.created_at).toLocaleString('id-ID', {
                               day: '2-digit',
@@ -518,7 +522,7 @@ export default function DashboardView() {
                           </span>
                           <span>{log.endpoint}</span>
                         </td>
-                        <td className="py-3 px-4 sm:px-6">
+                        <td className="py-3 px-4 sm:px-6 tabular-nums">
                           <span
                             className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCode >= 200 && statusCode < 300
                                 ? 'bg-[#85BB45]/15 text-[#3F6900]'
@@ -528,7 +532,7 @@ export default function DashboardView() {
                             {statusCode}
                           </span>
                         </td>
-                        <td className="py-3 px-4 sm:px-6 text-right font-medium text-[#4a5c50]">
+                        <td className="py-3 px-4 sm:px-6 text-right font-medium text-[#4a5c50] tabular-nums">
                           {Number(log.latency_ms ?? 0)} ms
                         </td>
                       </tr>

@@ -53,12 +53,11 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 lg:static lg:translate-x-0 w-64 bg-[#1C2B20] text-white flex flex-col transition-transform duration-300 ease-in-out shrink-0 ${
-        isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
-      }`}
+      className={`fixed inset-y-0 left-0 z-50 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 w-64 bg-[#1C2B20] text-white flex flex-col transition-transform duration-300 ease-in-out shrink-0 ${isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
     >
       {/* Header */}
-      <div className="p-5 flex flex-col gap-3 border-b border-white/10">
+      <div className="px-5 py-4 flex flex-col gap-2.5 border-b border-white/10 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img
@@ -91,8 +90,8 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
         </div>
       </div>
 
-      {/* Nav list */}
-      <nav className="flex-1 overflow-y-auto px-3.5 py-4 flex flex-col gap-1.5">
+      {/* Nav list (Scrollbar hidden cleanly) */}
+      <nav className="flex-1 overflow-y-auto px-3.5 py-3 flex flex-col gap-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {navItems.map((item, index) => {
           const isActive =
             pathname === item.path ||
@@ -104,11 +103,10 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
               key={index}
               href={item.path}
               onClick={onClose}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
-                isActive
+              className={`flex items-center gap-3 px-3.5 py-2 rounded-xl font-medium text-sm transition-all ${isActive
                   ? 'bg-[#85BB45] text-[#1C2B20] font-semibold shadow-sm'
                   : 'text-[#AAB8AE] hover:text-white hover:bg-white/5'
-              }`}
+                }`}
             >
               <Icon
                 size={18}
@@ -118,9 +116,8 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
               <span className="flex-1 truncate">{item.label}</span>
               {item.badge && (
                 <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                    isActive ? 'bg-[#1C2B20] text-white' : 'bg-[#85BB45] text-[#1C2B20]'
-                  }`}
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-[#1C2B20] text-white' : 'bg-[#85BB45] text-[#1C2B20]'
+                    }`}
                 >
                   {item.badge}
                 </span>
@@ -129,25 +126,28 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
           );
         })}
 
-        <div className="h-px bg-white/10 my-2" />
+        <div className="h-px bg-white/10 my-1.5" />
 
         <Link
           href="/admin/settings"
           onClick={onClose}
-          className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
-            pathname === '/admin/settings'
+          className={`flex items-center gap-3 px-3.5 py-2 rounded-xl font-medium text-sm transition-all ${pathname === '/admin/settings'
               ? 'bg-[#85BB45] text-[#1C2B20] font-semibold shadow-sm'
               : 'text-[#AAB8AE] hover:text-white hover:bg-white/5'
-          }`}
+            }`}
         >
-          <Settings size={18} strokeWidth={2} className="text-[#AAB8AE]" />
+          <Settings
+            size={18}
+            strokeWidth={2}
+            className={pathname === '/admin/settings' ? 'text-[#1C2B20]' : 'text-[#AAB8AE]'}
+          />
           <span className="flex-1">Pengaturan</span>
         </Link>
       </nav>
 
-      {/* Footer Profile */}
-      <div className="p-3.5 border-t border-white/10">
-        <div className="flex items-center gap-3 bg-white/5 p-2.5 rounded-xl">
+      {/* Pinned Floating Footer Profile */}
+      <div className="p-3.5 border-t border-white/10 bg-[#17241B] shrink-0">
+        <div className="flex items-center gap-3 bg-white/10 backdrop-blur-sm border border-white/10 p-2.5 rounded-xl shadow-lg">
           <div className="w-9 h-9 rounded-full bg-[#85BB45] text-[#1C2B20] font-bold flex items-center justify-center text-xs shrink-0 uppercase">
             {user?.initials || user?.name?.slice(0, 2) || 'AD'}
           </div>
@@ -155,14 +155,14 @@ export default function Sidebar({ isOpen, onClose, pendingCount = 0 }: SidebarPr
             <p className="text-white text-xs font-semibold truncate leading-tight">
               {user?.name || 'Admin Bedengan'}
             </p>
-            <p className="text-[#AAB8AE] text-[11px] truncate mt-0.5">
+            <p className="text-[#AAB8AE] text-[11px] truncate mt-0.5 capitalize">
               {user?.role || 'Administrator'}
             </p>
           </div>
           <button
             onClick={handleLogout}
             title="Keluar"
-            className="p-1.5 text-[#AAB8AE] hover:text-red-400 hover:bg-white/10 rounded-lg transition"
+            className="p-2 text-[#AAB8AE] hover:text-red-400 hover:bg-red-500/15 rounded-lg transition shrink-0"
           >
             <LogOut size={16} strokeWidth={2} />
           </button>
