@@ -205,34 +205,34 @@ export default function DashboardView() {
         <h3 className="text-base font-bold text-[#1C2B20]">Aksi Cepat</h3>
         <div className="flex flex-wrap gap-2.5">
           <button
-            onClick={() => router.push('/admin/kawasan/create')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#85BB45] hover:bg-[#74A934] text-white text-xs font-semibold shadow-xs transition"
-          >
-            <Plus size={16} /> Tambah Kawasan
-          </button>
-          <button
             onClick={() => router.push('/admin/warung/create')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#85BB45] hover:bg-[#74A934] text-white text-xs font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4e0d7] bg-white hover:bg-[#85BB45] hover:border-[#85BB45] text-[#1C2B20] hover:text-white text-xs font-semibold shadow-xs transition cursor-pointer"
           >
             <Plus size={16} /> Tambah Warung
           </button>
           <button
             onClick={() => router.push('/admin/rental/create')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#85BB45] hover:bg-[#74A934] text-white text-xs font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4e0d7] bg-white hover:bg-[#85BB45] hover:border-[#85BB45] text-[#1C2B20] hover:text-white text-xs font-semibold shadow-xs transition cursor-pointer"
           >
             <Plus size={16} /> Tambah Rental
           </button>
           <button
             onClick={() => router.push('/admin/fotografer/create')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#85BB45] hover:bg-[#74A934] text-white text-xs font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4e0d7] bg-white hover:bg-[#85BB45] hover:border-[#85BB45] text-[#1C2B20] hover:text-white text-xs font-semibold shadow-xs transition cursor-pointer"
           >
             <Plus size={16} /> Tambah Fotografer
           </button>
           <button
             onClick={() => router.push('/admin/pendaftaran')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d4e0d7] bg-white hover:bg-[#EEF5EA] text-[#1C2B20] text-xs font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1C2B20] hover:bg-[#2a3f30] text-white hover:text-[#85BB45] text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <ClipboardList size={16} /> Review Pengajuan
+            <ClipboardList size={16} />
+            <span>Review Pengajuan</span>
+            {stats.pendingPendaftaran > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#85BB45] text-white text-[10px] font-bold tabular-nums leading-none">
+                {stats.pendingPendaftaran}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -525,8 +525,8 @@ export default function DashboardView() {
                         <td className="py-3 px-4 sm:px-6 tabular-nums">
                           <span
                             className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCode >= 200 && statusCode < 300
-                                ? 'bg-[#85BB45]/15 text-[#3F6900]'
-                                : 'bg-rose-100 text-rose-700'
+                              ? 'bg-[#85BB45]/15 text-[#3F6900]'
+                              : 'bg-rose-100 text-rose-700'
                               }`}
                           >
                             {statusCode}

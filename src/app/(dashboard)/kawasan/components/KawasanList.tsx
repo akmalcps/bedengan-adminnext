@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Filter, Eye, Edit, Trash2, Power, PowerOff, Loader2 } from 'lucide-react';
+import { Search, Eye, Edit, Loader2 } from 'lucide-react';
 import { kawasanService } from '@/src/services/kawasanService';
 import { Kawasan } from '@/src/types/kawasan';
 import { getImageUrl } from '@/src/utils/format';
@@ -11,7 +11,6 @@ export default function KawasanList() {
   const [kawasans, setKawasans] = useState<Kawasan[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
 
   const fetchKawasans = async () => {
@@ -30,32 +29,9 @@ export default function KawasanList() {
     fetchKawasans();
   }, []);
 
-  const handleDelete = async (id: string, name: string) => {
-    if (window.confirm(`Apakah Anda yakin ingin menghapus area ${name}?`)) {
-      try {
-        await kawasanService.delete(id);
-        await fetchKawasans();
-      } catch (error: any) {
-        console.error('Error deleting kawasan:', error);
-        alert(error?.message || 'Gagal menghapus area camping.');
-      }
-    }
-  };
-
-  const handleToggleStatus = async (id: string) => {
-    try {
-      await kawasanService.toggleStatus(id);
-      await fetchKawasans();
-    } catch (error) {
-      console.error('Error toggling status:', error);
-    }
-  };
-
-  const filteredKawasans = kawasans.filter((k) => {
-    const matchSearch = (k.name?.toLowerCase() ?? '').includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'all' || k.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
+  const filteredKawasans = kawasans.filter((k) =>
+    (k.name?.toLowerCase() ?? '').includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -67,13 +43,6 @@ export default function KawasanList() {
             Kelola master data area camping ground, kapasitas tenda, dan fasilitas terdekat.
           </p>
         </div>
-        <button
-          onClick={() => router.push('/admin/kawasan/create')}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#85BB45] hover:bg-[#74A934] active:scale-[0.98] text-white font-semibold rounded-full text-sm shadow-xs transition"
-        >
-          <Plus size={18} />
-          <span>Tambah Kawasan</span>
-        </button>
       </div>
 
       {/* Toolbar */}
@@ -87,19 +56,6 @@ export default function KawasanList() {
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 bg-white border border-[#d4e0d7] rounded-full text-sm text-[#1C2B20] placeholder-[#8b9d91] focus:outline-none focus:border-[#85BB45] focus:ring-2 focus:ring-[#85BB45]/15 transition"
           />
-        </div>
-
-        <div className="relative flex items-center">
-          <Filter size={18} className="absolute left-3.5 text-[#8b9d91] pointer-events-none" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full sm:w-auto pl-10 pr-8 py-2 bg-white border border-[#d4e0d7] rounded-full text-sm text-[#1C2B20] focus:outline-none focus:border-[#85BB45] transition cursor-pointer appearance-none"
-          >
-            <option value="all">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
-          </select>
         </div>
       </div>
 
@@ -123,7 +79,6 @@ export default function KawasanList() {
                   <th className="py-3.5 px-4 sm:px-6">Nama Area</th>
                   <th className="py-3.5 px-4 sm:px-6">Kapasitas</th>
                   <th className="py-3.5 px-4 sm:px-6">Fasilitas</th>
-                  <th className="py-3.5 px-4 sm:px-6">Status</th>
                   <th className="py-3.5 px-4 sm:px-6 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -163,17 +118,6 @@ export default function KawasanList() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 sm:px-6">
-                      <span
-                        className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                          kawasan.status === 'active'
-                            ? 'bg-[#85BB45]/15 text-[#3F6900]'
-                            : 'bg-slate-200 text-slate-600'
-                        }`}
-                      >
-                        {kawasan.status === 'active' ? 'Aktif' : 'Nonaktif'}
-                      </span>
-                    </td>
                     <td className="py-3.5 px-4 sm:px-6 text-right">
                       <div className="inline-flex items-center gap-1">
                         <button
@@ -189,24 +133,6 @@ export default function KawasanList() {
                           title="Ubah Data"
                         >
                           <Edit size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleToggleStatus(kawasan.id)}
-                          className={`p-1.5 rounded-lg transition ${
-                            kawasan.status === 'active'
-                              ? 'text-amber-500 hover:bg-amber-50'
-                              : 'text-[#85BB45] hover:bg-[#EEF5EA]'
-                          }`}
-                          title={kawasan.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
-                        >
-                          {kawasan.status === 'active' ? <PowerOff size={18} /> : <Power size={18} />}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(kawasan.id, kawasan.name)}
-                          className="p-1.5 text-[#4a5c50] hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                          title="Hapus Kawasan"
-                        >
-                          <Trash2 size={18} />
                         </button>
                       </div>
                     </td>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Edit, ArrowLeft, Power, PowerOff, Loader2, Tent, Trash2 } from 'lucide-react';
+import { Edit, ArrowLeft, Loader2, Tent } from 'lucide-react';
 import { kawasanService } from '@/src/services/kawasanService';
 import { Kawasan } from '@/src/types/kawasan';
 import { getImageUrl } from '@/src/utils/format';
@@ -34,28 +34,6 @@ export default function KawasanDetail() {
     fetchKawasan();
   }, [fetchKawasan]);
 
-  const handleToggleStatus = async () => {
-    try {
-      await kawasanService.toggleStatus(id);
-      await fetchKawasan();
-    } catch (error) {
-      console.error('Error toggling status:', error);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!kawasan) return;
-    if (window.confirm(`Apakah Anda yakin ingin menghapus area ${kawasan.name}?`)) {
-      try {
-        await kawasanService.delete(id);
-        router.push('/admin/kawasan');
-      } catch (error: any) {
-        console.error('Error deleting kawasan:', error);
-        alert(error?.message || 'Gagal menghapus kawasan.');
-      }
-    }
-  };
-
   if (loading) {
     return (
       <div className="p-12 flex flex-col items-center justify-center gap-3 text-[#4a5c50]">
@@ -82,23 +60,6 @@ export default function KawasanDetail() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={handleDelete}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-full text-xs font-semibold transition"
-          >
-            <Trash2 size={16} />
-            <span>Hapus</span>
-          </button>
-          <button
-            onClick={handleToggleStatus}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold border transition ${kawasan.status === 'active'
-              ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              }`}
-          >
-            {kawasan.status === 'active' ? <PowerOff size={16} /> : <Power size={16} />}
-            <span>{kawasan.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</span>
-          </button>
-          <button
             onClick={() => router.push(`/admin/kawasan/${id}/edit`)}
             className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#85BB45] hover:bg-[#74A934] text-white rounded-full text-xs font-semibold shadow-xs transition"
           >
@@ -115,17 +76,7 @@ export default function KawasanDetail() {
             className="w-32 h-28 rounded-2xl object-cover border border-[#d4e0d7] shrink-0"
           />
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="text-xl font-bold text-[#1C2B20]">{kawasan.name}</h3>
-              <span
-                className={`px-3 py-0.5 rounded-full text-xs font-semibold ${kawasan.status === 'active'
-                  ? 'bg-[#85BB45]/15 text-[#3F6900]'
-                  : 'bg-slate-200 text-slate-600'
-                  }`}
-              >
-                {kawasan.status === 'active' ? 'Aktif' : 'Nonaktif'}
-              </span>
-            </div>
+            <h3 className="text-xl font-bold text-[#1C2B20]">{kawasan.name}</h3>
             <p className="text-sm text-[#4a5c50] leading-relaxed">{kawasan.description}</p>
           </div>
         </div>
