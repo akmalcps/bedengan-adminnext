@@ -1,7 +1,35 @@
 import { apiClient } from './apiClient';
 import { Rental, RentalItemSub } from '@/src/types/rental';
 import { CreateRentalPayload, UpdateRentalPayload } from '@/src/types/rental-api';
-import { ensureArray, formatOperatingHours, parseOperatingHours } from '@/src/utils/format';
+import {
+  ensureArray,
+  formatOperatingHours,
+  parseOperatingHours,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
+
+/**
+ * Memastikan FormData tidak pernah mengirim string "undefined", "null", atau blob URL
+ * pada field image_url / banner_url, dan menghapus URL lama jika ada file banner baru.
+ */
+const sanitizeRentalFormData = (fd: FormData): FormData => {
+  if (!fd.has('category')) {
+    fd.append('category', 'rental');
+  }
+
+  const hasUploadedBannerFile =
+    typeof File !== 'undefined' && fd.get('image') instanceof File;
+
+  for (const key of ['image_url', 'banner_url'] as const) {
+    if (!fd.has(key)) continue;
+    const val = fd.get(key);
+    if (hasUploadedBannerFile || typeof val !== 'string' || !sanitizeImageUrl(val)) {
+      fd.delete(key);
+    }
+  }
+
+  return fd;
+};
 
 /**
  * Adapter untuk mengubah format database/backend catalog menjadi interface Rental frontend
@@ -12,18 +40,38 @@ export const mapCatalogToRental = (item: any): Rental => {
   const isActive = statusStr === 'approved' || statusStr === 'active';
   const tagsList = ensureArray(item.tags);
 
+  let parsedItemsRaw: any[] = [];
+  if (Array.isArray(item.items)) {
+    parsedItemsRaw = item.items;
+  } else if (typeof item.items === 'string' && item.items.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(item.items);
+      if (Array.isArray(parsed)) parsedItemsRaw = parsed;
+    } catch {
+      parsedItemsRaw = [];
+    }
+  }
+
   // Inventaris item: jika ada di item.items gunakan itu, dengan fallback dari tags
   let items: RentalItemSub[] = [];
-  if (Array.isArray(item.items) && item.items.length > 0) {
-    items = item.items.map((it: any, idx: number) => ({
-      id: String(it.id || `${item.id}-${idx}`),
-      name: it.name || '',
-      price: it.price !== undefined ? it.price : (item.price_text || '50000'),
-      unit: it.unit || 'hari',
-      availability: it.availability || 'tersedia',
-      image: it.image_url || it.image || null,
-      image_url: it.image_url || it.image || null,
-    }));
+  if (parsedItemsRaw.length > 0) {
+    items = parsedItemsRaw.map((it: any, idx: number) => {
+      const cleanItemImage =
+        sanitizeImageUrl(it?.image_url) ||
+        sanitizeImageUrl(it?.image) ||
+        sanitizeImageUrl(it?.secure_url) ||
+        sanitizeImageUrl(it?.url);
+
+      return {
+        id: String(it?.id || `${item.id}-${idx}`),
+        name: it?.name || '',
+        price: it?.price !== undefined ? it.price : (item.price_text || '50000'),
+        unit: it?.unit || 'hari',
+        availability: it?.availability || 'tersedia',
+        image: cleanItemImage,
+        image_url: cleanItemImage,
+      };
+    });
   } else if (tagsList.length > 0) {
     items = tagsList.map((tag, idx) => ({
       id: `${item.id}-${idx}`,
@@ -36,13 +84,21 @@ export const mapCatalogToRental = (item: any): Rental => {
     }));
   }
 
+  const cleanBannerImage =
+    sanitizeImageUrl(item.image_url) ||
+    sanitizeImageUrl(item.banner_url) ||
+    sanitizeImageUrl(item.image) ||
+    sanitizeImageUrl(item.secure_url) ||
+    sanitizeImageUrl(item.url) ||
+    '';
+
   return {
     id: String(item.id),
     name: item.name || '',
     description: item.description || '',
     whatsapp: item.contact_phone || item.whatsapp || '',
     address: item.location_note || item.address || '',
-    image: item.image_url || item.image || 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=800',
+    image: cleanBannerImage,
     openingTime,
     closingTime,
     status: isActive ? 'active' : 'inactive',
@@ -63,7 +119,7 @@ export const rentalService = {
 
   getById: async (id: string): Promise<Rental | null> => {
     const response = await apiClient<any>(`/catalogs/${id}`);
-    const data = response.data || response;
+    const data = response?.data?.catalog || response?.data || response;
     if (!data) return null;
     return mapCatalogToRental(data);
   },
@@ -72,16 +128,18 @@ export const rentalService = {
     let body: any;
 
     if (typeof FormData !== 'undefined' && payload instanceof FormData) {
-      if (!payload.has('category')) {
-        payload.append('category', 'rental');
-      }
-      body = payload;
+      body = sanitizeRentalFormData(payload);
     } else {
       const p = payload as CreateRentalPayload;
       const tagNames = (p.items || []).map((it) => it.name).filter(Boolean);
       const priceText = p.items && p.items.length > 0 ? `Mulai ${p.items[0].price}` : 'Mulai Rp 50.000';
+      const cleanBanner = sanitizeImageUrl(p.image);
+      const cleanItems = (p.items || []).map((it: any) => ({
+        ...it,
+        image_url: sanitizeImageUrl(it?.image_url) || sanitizeImageUrl(it?.image),
+      }));
 
-      body = JSON.stringify({
+      const data: Record<string, any> = {
         category: 'rental',
         name: p.name,
         description: p.description,
@@ -91,9 +149,13 @@ export const rentalService = {
         tags: tagNames.join(', '),
         price_text: priceText,
         status: p.status === 'active' ? 'approved' : 'pending',
-        image_url: p.image,
-        items: p.items,
-      });
+        items: cleanItems,
+      };
+      if (cleanBanner) {
+        data.image_url = cleanBanner;
+      }
+
+      body = JSON.stringify(data);
     }
 
     const response = await apiClient<any>('/catalogs', {
@@ -101,7 +163,7 @@ export const rentalService = {
       body,
     });
 
-    const created = response.data || response;
+    const created = response?.data?.catalog || response?.data || response;
     return mapCatalogToRental(created);
   },
 
@@ -109,10 +171,7 @@ export const rentalService = {
     let body: any;
 
     if (typeof FormData !== 'undefined' && payload instanceof FormData) {
-      if (!payload.has('category')) {
-        payload.append('category', 'rental');
-      }
-      body = payload;
+      body = sanitizeRentalFormData(payload);
     } else {
       const p = payload as UpdateRentalPayload;
       const data: Record<string, any> = {
@@ -129,7 +188,10 @@ export const rentalService = {
       if (p.items !== undefined) {
         const tagNames = p.items.map((it) => it.name).filter(Boolean);
         data.tags = tagNames.join(', ');
-        data.items = p.items;
+        data.items = p.items.map((it: any) => ({
+          ...it,
+          image_url: sanitizeImageUrl(it?.image_url) || sanitizeImageUrl(it?.image),
+        }));
         if (p.items.length > 0) {
           data.price_text = `Mulai ${p.items[0].price}`;
         }
@@ -137,8 +199,9 @@ export const rentalService = {
       if (p.status !== undefined) {
         data.status = p.status === 'active' ? 'approved' : 'pending';
       }
-      if (p.image !== undefined) {
-        data.image_url = p.image;
+      const cleanBanner = sanitizeImageUrl(p.image);
+      if (cleanBanner) {
+        data.image_url = cleanBanner;
       }
 
       body = JSON.stringify(data);
@@ -149,7 +212,7 @@ export const rentalService = {
       body,
     });
 
-    const updated = response.data || response;
+    const updated = response?.data?.catalog || response?.data || response;
     return mapCatalogToRental(updated);
   },
 

@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Edit, ArrowLeft, Trash2, Loader2, Phone, Clock, MapPin } from 'lucide-react';
 import { rentalService } from '@/src/services/rentalService';
 import { Rental } from '@/src/types/rental';
-import { formatRupiah, getImageUrl } from '@/src/utils/format';
+import { formatRupiah, getImageUrl, sanitizeImageUrl } from '@/src/utils/format';
 
 export default function RentalDetail() {
   const params = useParams();
@@ -150,7 +150,8 @@ export default function RentalDetail() {
             {Array.isArray(rental.items) && rental.items.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {rental.items.map((item) => {
-                  const itemImg = item.image_url || item.image;
+                  const itemImg =
+                    sanitizeImageUrl(item.image_url) || sanitizeImageUrl(item.image);
                   return (
                     <div
                       key={item.id}

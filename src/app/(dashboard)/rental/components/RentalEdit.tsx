@@ -5,7 +5,13 @@ import { useRouter, useParams } from 'next/navigation';
 import { Plus, Trash2, ArrowLeft, Loader2, Upload, Camera, X } from 'lucide-react';
 import { rentalService } from '@/src/services/rentalService';
 import { Rental, RentalItemSub } from '@/src/types/rental';
-import { sanitizePhoneInput, validatePhoneNumber, getImageUrl } from '@/src/utils/format';
+import {
+  sanitizePhoneInput,
+  validatePhoneNumber,
+  formatOperatingHours,
+  getImageUrl,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 export default function RentalEdit() {
   const params = useParams();
@@ -14,6 +20,7 @@ export default function RentalEdit() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string>('');
   const [itemFiles, setItemFiles] = useState<Record<string, File>>({});
   const [itemPreviews, setItemPreviews] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -26,6 +33,8 @@ export default function RentalEdit() {
         const data = await rentalService.getById(id);
         if (data) {
           setFormData(data);
+          const cleanBanner = sanitizeImageUrl(data.image);
+          setBannerPreview(cleanBanner ? getImageUrl(cleanBanner) : '');
         } else {
           router.push('/admin/rental');
         }
@@ -95,7 +104,7 @@ export default function RentalEdit() {
       });
       setImageFile(file);
       const objectUrl = URL.createObjectURL(file);
-      setFormData((prev) => (prev ? { ...prev, image: objectUrl } : prev));
+      setBannerPreview(objectUrl);
     }
   };
 
@@ -244,16 +253,30 @@ export default function RentalEdit() {
     setIsSubmitting(true);
     try {
       const payload = new FormData();
+      const tagNames = (formData.items || []).map((it) => it.name.trim()).filter(Boolean);
+      const operatingHours = formatOperatingHours(formData.openingTime, formData.closingTime);
+      const backendStatus = formData.status === 'active' ? 'approved' : 'pending';
+
+      payload.append('category', 'rental');
       payload.append('name', formData.name.trim());
       payload.append('description', formData.description.trim());
+      payload.append('contact_phone', formData.whatsapp.trim());
       payload.append('whatsapp', formData.whatsapp.trim());
+      payload.append('location_note', formData.address.trim());
       payload.append('address', formData.address.trim());
+      payload.append('operating_hours', operatingHours);
       payload.append('openingTime', formData.openingTime);
       payload.append('closingTime', formData.closingTime);
-      payload.append('status', formData.status);
+      payload.append('tags', tagNames.join(', '));
+      payload.append('status', backendStatus);
 
       if (imageFile) {
         payload.append('image', imageFile);
+      } else {
+        const existingBanner = sanitizeImageUrl(formData.image);
+        if (existingBanner) {
+          payload.append('image_url', existingBanner);
+        }
       }
 
       const filesToUpload: File[] = [];
@@ -265,9 +288,12 @@ export default function RentalEdit() {
           filesToUpload.push(itemFile);
         }
 
+        const existingItemImage =
+          sanitizeImageUrl(it.image_url) || sanitizeImageUrl(it.image);
+
         return {
           name: it.name.trim(),
-          image_url: it.image_url || it.image || null,
+          image_url: itemFile ? null : existingItemImage,
           file_index: fileIndex,
           price: it.price !== undefined && it.price !== '' ? it.price : 0,
           unit: it.unit || 'hari',
@@ -453,9 +479,9 @@ export default function RentalEdit() {
                     className="hidden"
                   />
                 </label>
-                {formData.image && (
+                {bannerPreview && (
                   <img
-                    src={formData.image}
+                    src={bannerPreview}
                     alt="Preview"
                     className="w-20 h-14 rounded-lg object-cover border border-[#d4e0d7]"
                   />
@@ -483,9 +509,11 @@ export default function RentalEdit() {
             ) : (
               <div className="space-y-2.5">
                 {formData.items?.map((item, index) => {
+                  const existingItemUrl =
+                    sanitizeImageUrl(item.image_url) || sanitizeImageUrl(item.image);
                   const previewUrl =
                     itemPreviews[item.id] ||
-                    (item.image_url ? getImageUrl(item.image_url) : item.image ? getImageUrl(item.image) : '');
+                    (existingItemUrl ? getImageUrl(existingItemUrl) : '');
                   return (
                     <div
                       key={item.id}

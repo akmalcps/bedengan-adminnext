@@ -100,8 +100,35 @@ export const parseOperatingHours = (raw?: string): { openingTime: string; closin
 };
 
 /**
+ * Memvalidasi dan membersihkan string URL gambar agar tidak pernah mengandung
+ * nilai rusak seperti "undefined", "null", "/undefined", atau blob URL lokal.
+ */
+export const sanitizeImageUrl = (url?: unknown): string | null => {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  const lower = trimmed.toLowerCase();
+  if (
+    lower === 'undefined' ||
+    lower === 'null' ||
+    lower === '/undefined' ||
+    lower === '/null' ||
+    lower === 'nan' ||
+    lower.endsWith('/undefined') ||
+    lower.endsWith('/null') ||
+    lower.startsWith('blob:')
+  ) {
+    return null;
+  }
+
+  return trimmed;
+};
+
+/**
  * Normalisasi URL Gambar (Cloudinary / Local Backend / Fallback)
- * - Jika kosong/null, kembalikan fallback placeholder
+ * - Jika kosong/null atau bernilai rusak ("undefined", "null", "/undefined"), kembalikan fallback placeholder
+ * - Jika preview lokal browser (blob: / data:), kembalikan langsung
  * - Jika sudah diawali 'http://' atau 'https://' (misal: Cloudinary), kembalikan langsung
  * - Jika diawali '/' (path relatif backend seperti /uploads/...), gabungkan dengan origin backend
  */
@@ -115,20 +142,31 @@ export const getImageUrl = (
 
   const trimmed = path.trim();
 
-  // Jika URL Cloudinary atau eksternal
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+  // Izinkan preview blob / data URL lokal browser
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) {
     return trimmed;
+  }
+
+  // Tolak nilai string rusak seperti "undefined" atau "/undefined"
+  const clean = sanitizeImageUrl(trimmed);
+  if (!clean) {
+    return fallback;
+  }
+
+  // Jika URL Cloudinary atau eksternal
+  if (clean.startsWith('http://') || clean.startsWith('https://')) {
+    return clean;
   }
 
   // Jika path lokal backend (/uploads/...)
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
   const backendOrigin = apiUrl.replace(/\/api\/?$/, '');
 
-  if (trimmed.startsWith('/')) {
-    return `${backendOrigin}${trimmed}`;
+  if (clean.startsWith('/')) {
+    return `${backendOrigin}${clean}`;
   }
 
-  return `${backendOrigin}/${trimmed}`;
+  return `${backendOrigin}/${clean}`;
 };
 
 
