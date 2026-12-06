@@ -20,8 +20,6 @@ import {
   ShieldCheck,
   Clock,
   Activity,
-  MapPin,
-  ExternalLink,
 } from 'lucide-react';
 import {
   dashboardService,
@@ -128,20 +126,6 @@ export default function DashboardView() {
   const auditLogs: any[] = Array.isArray(rawAnalytics.recent_audit_logs)
     ? rawAnalytics.recent_audit_logs
     : [];
-
-  const rawGoogleMaps = rawAnalytics.google_maps;
-  const googleMaps =
-    rawGoogleMaps && typeof rawGoogleMaps === 'object'
-      ? {
-          rating: Number(rawGoogleMaps.rating ?? 0),
-          total_reviews: Number(rawGoogleMaps.total_reviews ?? 0),
-          place_url: String(rawGoogleMaps.place_url ?? '').trim(),
-        }
-      : null;
-  const googleMapsUrl =
-    googleMaps?.place_url && /^https?:\/\//i.test(googleMaps.place_url)
-      ? googleMaps.place_url
-      : '';
 
   const statCards = [
     {
@@ -464,45 +448,6 @@ export default function DashboardView() {
                 );
               })}
             </div>
-
-            {googleMaps && (
-              <div className="pt-3.5 border-t border-[#d4e0d7]/70">
-                <div className="p-3 rounded-xl bg-[#EEF5EA]/60 border border-[#d4e0d7] flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-white border border-[#d4e0d7] text-[#3F6900] flex items-center justify-center shrink-0 shadow-2xs">
-                      <MapPin size={16} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-[#4a5c50] truncate">
-                        Reputasi Google Maps
-                      </p>
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1C2B20] tabular-nums">
-                          <Star size={12} className="fill-amber-400 text-amber-400 shrink-0" />
-                          {googleMaps.rating.toFixed(1)}
-                        </span>
-                        <span className="text-[11px] text-[#8b9d91] tabular-nums">
-                          ({googleMaps.total_reviews.toLocaleString('id-ID')} ulasan)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {googleMapsUrl && (
-                    <a
-                      href={googleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white hover:bg-[#85BB45] border border-[#d4e0d7] hover:border-[#85BB45] text-[#1C2B20] hover:text-white text-[11px] font-semibold transition shrink-0"
-                      title="Lihat di Google Maps"
-                    >
-                      <span>Maps</span>
-                      <ExternalLink size={12} />
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

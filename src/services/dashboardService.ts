@@ -48,17 +48,10 @@ export interface AuditLogItem {
   latency_ms: number;
 }
 
-export interface GoogleMapsReputation {
-  rating: number;
-  total_reviews: number;
-  place_url: string;
-}
-
 export interface DashboardAnalytics {
   ai_analytics: AiAnalytics;
   review_distribution: ReviewDistribution;
   recent_audit_logs: AuditLogItem[];
-  google_maps?: GoogleMapsReputation;
 }
 
 export const dashboardService = {
@@ -126,16 +119,6 @@ export const dashboardService = {
       const response = await apiClient<any>('/home/analytics');
       const data = response?.data || response || {};
 
-      const rawGoogleMaps = data.google_maps;
-      const google_maps: GoogleMapsReputation | undefined =
-        rawGoogleMaps && typeof rawGoogleMaps === 'object'
-          ? {
-              rating: Number(rawGoogleMaps.rating ?? 0),
-              total_reviews: Number(rawGoogleMaps.total_reviews ?? 0),
-              place_url: String(rawGoogleMaps.place_url ?? ''),
-            }
-          : undefined;
-
       return {
         ai_analytics: {
           total_chats: Number(data.ai_analytics?.total_chats ?? 0),
@@ -152,7 +135,6 @@ export const dashboardService = {
             : [],
         },
         recent_audit_logs: Array.isArray(data.recent_audit_logs) ? data.recent_audit_logs : [],
-        google_maps,
       };
     } catch {
       return {
