@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Filter, Eye, Loader2 } from 'lucide-react';
+import { Search, Filter, Eye, Loader2, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { applicationService } from '@/src/services/applicationService';
+import { ApiError } from '@/src/services/apiClient';
 import { Application } from '@/src/types/application';
 
 export default function PendaftaranList() {
@@ -11,6 +12,9 @@ export default function PendaftaranList() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [deleteTarget, setDeleteTarget] = useState<Application | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const router = useRouter();
 
   const fetchApplications = async () => {
@@ -28,6 +32,36 @@ export default function PendaftaranList() {
   useEffect(() => {
     fetchApplications();
   }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      await applicationService.deleteApplication(deleteTarget.id);
+      setApplications((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      window.dispatchEvent(new Event('applications_updated'));
+      setToast({
+        type: 'success',
+        message: `Pendaftaran "${deleteTarget.businessName}" berhasil dihapus.`,
+      });
+      setDeleteTarget(null);
+    } catch (error: any) {
+      const message =
+        error instanceof ApiError && error.status === 409
+          ? error.message || 'Pendaftaran berstatus approved tidak diizinkan untuk dihapus.'
+          : error?.message || 'Gagal menghapus data pendaftaran.';
+      setToast({ type: 'error', message });
+      setDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const filteredApplications = applications.filter((a) => {
     const matchSearch =
@@ -126,12 +160,23 @@ export default function PendaftaranList() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 sm:px-6 text-right">
-                      <button
-                        onClick={() => router.push(`/admin/pendaftaran/${app.id}`)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#d4e0d7] hover:bg-[#EEF5EA] text-xs font-semibold text-[#1C2B20] transition"
-                      >
-                        <Eye size={14} /> Review
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => router.push(`/admin/pendaftaran/${app.id}`)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#d4e0d7] hover:bg-[#EEF5EA] text-xs font-semibold text-[#1C2B20] transition"
+                        >
+                          <Eye size={14} /> Review
+                        </button>
+                        {app.status?.toLowerCase() !== 'approved' && (
+                          <button
+                            onClick={() => setDeleteTarget(app)}
+                            className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition"
+                            title="Hapus"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -140,6 +185,58 @@ export default function PendaftaranList() {
           </div>
         )}
       </div>
+
+      {/* Modal Konfirmasi Hapus */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl border border-[#d4e0d7] max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-[#1C2B20]">Hapus Pendaftaran Mitra?</h3>
+            <p className="text-sm text-[#4a5c50] leading-relaxed">
+              Apakah Anda yakin ingin menghapus log pendaftaran{' '}
+              <span className="font-semibold text-[#1C2B20]">{deleteTarget.businessName}</span>{' '}
+              oleh <span className="font-semibold text-[#1C2B20]">{deleteTarget.applicantName}</span>?
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-full border border-[#d4e0d7] text-xs font-semibold text-[#1C2B20] hover:bg-[#EEF5EA] transition disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition disabled:opacity-70"
+              >
+                {isDeleting && <Loader2 size={14} className="animate-spin" />}
+                <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transition ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle size={16} className="text-rose-600 shrink-0" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 }
