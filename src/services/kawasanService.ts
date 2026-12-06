@@ -1,6 +1,10 @@
 import { apiClient } from './apiClient';
 import { Kawasan } from '@/src/types/kawasan';
-import { ensureArray } from '@/src/utils/format';
+import {
+  ensureArray,
+  sanitizeFormDataImageFields,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 /**
  * Adapter untuk mengubah format database/backend ground menjadi interface Kawasan frontend
@@ -18,12 +22,20 @@ export const mapGroundToKawasan = (g: any): Kawasan => {
     facilities = [nearby, terrain, toilet].filter(Boolean);
   }
 
+  const cleanImage =
+    sanitizeImageUrl(g.image_url) ||
+    sanitizeImageUrl(g.banner_url) ||
+    sanitizeImageUrl(g.image) ||
+    sanitizeImageUrl(g.secure_url) ||
+    sanitizeImageUrl(g.url) ||
+    '';
+
   return {
     id: String(g.id),
     number: g.code || '',
     name: g.name || '',
     description: g.description || '',
-    image: g.image_url || g.image || 'https://images.unsplash.com/photo-1537565266751-34feee3794b6?w=800',
+    image: cleanImage,
     status: isActive ? 'active' : 'inactive',
     facilities: ensureArray(facilities),
     capacity: g.capacity_badge || g.capacity || 'Kapasitas: Standar',
@@ -44,7 +56,7 @@ export const kawasanService = {
 
   getById: async (id: string): Promise<Kawasan | null> => {
     const response = await apiClient<any>(`/grounds/${id}`);
-    const data = response.data || response;
+    const data = response?.data?.ground || response?.data || response;
     if (!data) return null;
     return mapGroundToKawasan(data);
   },
@@ -53,7 +65,7 @@ export const kawasanService = {
     let body: any;
 
     if (typeof FormData !== 'undefined' && data instanceof FormData) {
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const k = data as Partial<Kawasan>;
       const payload: Record<string, any> = {};
@@ -63,7 +75,8 @@ export const kawasanService = {
       if (k.capacity !== undefined) payload.capacity_badge = k.capacity;
       if (k.description !== undefined) payload.description = k.description;
       if (k.status !== undefined) payload.is_active = k.status === 'active' ? 1 : 0;
-      if (k.image !== undefined) payload.image_url = k.image;
+      const cleanImage = sanitizeImageUrl(k.image);
+      if (cleanImage) payload.image_url = cleanImage;
 
       if (k.facilities && Array.isArray(k.facilities)) {
         if (k.facilities[0]) payload.nearby_facility = k.facilities[0];
@@ -79,7 +92,7 @@ export const kawasanService = {
       body,
     });
 
-    const created = response.data || response;
+    const created = response?.data?.ground || response?.data || response;
     return mapGroundToKawasan(created);
   },
 
@@ -87,7 +100,7 @@ export const kawasanService = {
     let body: any;
 
     if (typeof FormData !== 'undefined' && data instanceof FormData) {
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const k = data as Partial<Kawasan>;
       const payload: Record<string, any> = {};
@@ -97,7 +110,8 @@ export const kawasanService = {
       if (k.capacity !== undefined) payload.capacity_badge = k.capacity;
       if (k.description !== undefined) payload.description = k.description;
       if (k.status !== undefined) payload.is_active = k.status === 'active' ? 1 : 0;
-      if (k.image !== undefined) payload.image_url = k.image;
+      const cleanImage = sanitizeImageUrl(k.image);
+      if (cleanImage) payload.image_url = cleanImage;
 
       if (k.facilities && Array.isArray(k.facilities)) {
         if (k.facilities[0]) payload.nearby_facility = k.facilities[0];
@@ -113,7 +127,7 @@ export const kawasanService = {
       body,
     });
 
-    const updated = response.data || response;
+    const updated = response?.data?.ground || response?.data || response;
     return mapGroundToKawasan(updated);
   },
 

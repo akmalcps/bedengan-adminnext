@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Edit, ArrowLeft, Trash2, Loader2, Phone, Camera, MapPin } from 'lucide-react';
 import { fotograferService } from '@/src/services/fotograferService';
 import { Fotografer } from '@/src/types/fotografer';
-import { formatRupiah, getImageUrl } from '@/src/utils/format';
+import { DEFAULT_IMAGES, formatRupiah, getImageUrl, handleImageError } from '@/src/utils/format';
 
 export default function FotograferDetail() {
   const params = useParams();
@@ -89,8 +89,9 @@ export default function FotograferDetail() {
       <div className="bg-white rounded-2xl border border-[#d4e0d7] p-6 sm:p-8 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row gap-5 items-start">
           <img
-            src={getImageUrl(fotografer.profileImage, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500')}
+            src={getImageUrl(fotografer.profileImage, DEFAULT_IMAGES.fotografer)}
             alt={fotografer.name}
+            onError={(e) => handleImageError(e, DEFAULT_IMAGES.fotografer)}
             className="w-24 h-24 rounded-2xl object-cover border border-[#d4e0d7] shrink-0"
           />
           <div className="space-y-2">
@@ -153,8 +154,9 @@ export default function FotograferDetail() {
               {fotografer.gallery.map((img, i) => (
                 <img
                   key={i}
-                  src={img}
+                  src={getImageUrl(img, DEFAULT_IMAGES.fotografer)}
                   alt={`Portofolio ${i + 1}`}
+                  onError={(e) => handleImageError(e, DEFAULT_IMAGES.fotografer)}
                   className="w-full h-28 object-cover rounded-xl border border-[#d4e0d7]"
                 />
               ))}

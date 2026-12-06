@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle, XCircle, Loader2, Phone, User, Store } from 'lucide-react';
 import { applicationService } from '@/src/services/applicationService';
 import { Application } from '@/src/types/application';
+import { DEFAULT_IMAGES, getImageUrl, handleImageError } from '@/src/utils/format';
 
 export default function PendaftaranDetail() {
   const params = useParams();
@@ -183,8 +184,9 @@ export default function PendaftaranDetail() {
                 {application.images.map((img, i) => (
                   <img
                     key={i}
-                    src={img}
+                    src={getImageUrl(img, DEFAULT_IMAGES.general)}
                     alt="Pendukung"
+                    onError={(e) => handleImageError(e, DEFAULT_IMAGES.general)}
                     className="w-28 h-28 object-cover rounded-xl border border-[#d4e0d7]"
                   />
                 ))}

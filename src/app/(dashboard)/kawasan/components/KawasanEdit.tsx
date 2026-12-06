@@ -5,7 +5,12 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Upload, Plus, X } from 'lucide-react';
 import { kawasanService } from '@/src/services/kawasanService';
 import { Kawasan } from '@/src/types/kawasan';
-import { getImageUrl } from '@/src/utils/format';
+import {
+  DEFAULT_IMAGES,
+  getImageUrl,
+  handleImageError,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 export default function KawasanEdit() {
   const params = useParams();
@@ -14,6 +19,7 @@ export default function KawasanEdit() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState<Kawasan | null>(null);
   const [facilityInput, setFacilityInput] = useState('');
@@ -25,6 +31,8 @@ export default function KawasanEdit() {
         const data = await kawasanService.getById(id);
         if (data) {
           setFormData(data);
+          const cleanImage = sanitizeImageUrl(data.image);
+          setImagePreview(cleanImage ? getImageUrl(cleanImage, DEFAULT_IMAGES.kawasan) : '');
         } else {
           router.push('/admin/kawasan');
         }
@@ -97,7 +105,7 @@ export default function KawasanEdit() {
       });
       setImageFile(file);
       const objectUrl = URL.createObjectURL(file);
-      setFormData((prev) => (prev ? { ...prev, image: objectUrl } : prev));
+      setImagePreview(objectUrl);
     }
   };
 
@@ -129,11 +137,18 @@ export default function KawasanEdit() {
     try {
       if (imageFile) {
         const payload = new FormData();
+        const facilities = Array.isArray(formData.facilities) ? formData.facilities : [];
+        payload.append('code', formData.number || '');
         payload.append('name', formData.name.trim());
         payload.append('description', formData.description.trim());
+        payload.append('capacity_badge', formData.capacity.trim());
         payload.append('capacity', formData.capacity.trim());
-        payload.append('facilities', JSON.stringify(formData.facilities || []));
+        payload.append('facilities', JSON.stringify(facilities));
+        payload.append('is_active', formData.status === 'active' ? '1' : '0');
         payload.append('status', formData.status);
+        if (facilities[0]) payload.append('nearby_facility', facilities[0]);
+        if (facilities[1]) payload.append('terrain_feature', facilities[1]);
+        if (facilities[2]) payload.append('toilet_distance', facilities[2]);
         payload.append('image', imageFile);
         await kawasanService.update(id, payload as any);
       } else {
@@ -142,6 +157,7 @@ export default function KawasanEdit() {
           name: formData.name.trim(),
           description: formData.description.trim(),
           capacity: formData.capacity.trim(),
+          image: sanitizeImageUrl(formData.image) || undefined,
         });
       }
       router.push(`/admin/kawasan/${id}`);
@@ -317,10 +333,11 @@ export default function KawasanEdit() {
                   className="hidden"
                 />
               </label>
-              {formData.image && (
+              {imagePreview && (
                 <img
-                  src={imageFile ? formData.image : getImageUrl(formData.image)}
+                  src={imagePreview}
                   alt="Preview"
+                  onError={(e) => handleImageError(e, DEFAULT_IMAGES.kawasan)}
                   className="w-24 h-16 rounded-xl object-cover border border-[#d4e0d7]"
                 />
               )}

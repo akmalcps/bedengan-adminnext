@@ -5,7 +5,13 @@ import { useRouter, useParams } from 'next/navigation';
 import { Edit, ArrowLeft, Trash2, Loader2, Phone, Clock, MapPin } from 'lucide-react';
 import { rentalService } from '@/src/services/rentalService';
 import { Rental } from '@/src/types/rental';
-import { formatRupiah, getImageUrl, sanitizeImageUrl } from '@/src/utils/format';
+import {
+  DEFAULT_IMAGES,
+  formatRupiah,
+  getImageUrl,
+  handleImageError,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 export default function RentalDetail() {
   const params = useParams();
@@ -91,8 +97,9 @@ export default function RentalDetail() {
           {/* Brand header */}
           <div className="flex flex-col sm:flex-row gap-5 items-start">
             <img
-              src={getImageUrl(rental.image, 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=300')}
+              src={getImageUrl(rental.image, DEFAULT_IMAGES.rental)}
               alt={rental.name}
+              onError={(e) => handleImageError(e, DEFAULT_IMAGES.rental)}
               className="w-28 h-28 rounded-2xl object-cover border border-[#d4e0d7] shrink-0"
             />
             <div className="space-y-2">
@@ -159,8 +166,9 @@ export default function RentalDetail() {
                     >
                       {itemImg ? (
                         <img
-                          src={getImageUrl(itemImg)}
+                          src={getImageUrl(itemImg, DEFAULT_IMAGES.rental)}
                           alt={item.name}
+                          onError={(e) => handleImageError(e, DEFAULT_IMAGES.rental)}
                           className="w-14 h-14 rounded-lg object-cover border border-[#d4e0d7] shrink-0"
                         />
                       ) : (

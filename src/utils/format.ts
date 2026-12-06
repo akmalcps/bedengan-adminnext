@@ -99,6 +99,14 @@ export const parseOperatingHours = (raw?: string): { openingTime: string; closin
   return defaultTimes;
 };
 
+export const DEFAULT_IMAGES = {
+  general: 'https://images.unsplash.com/photo-1537565266751-34feee3794b6?w=800',
+  kawasan: 'https://images.unsplash.com/photo-1537565266751-34feee3794b6?w=800',
+  warung: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+  rental: 'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=800',
+  fotografer: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500',
+} as const;
+
 /**
  * Memvalidasi dan membersihkan string URL gambar agar tidak pernah mengandung
  * nilai rusak seperti "undefined", "null", "/undefined", atau blob URL lokal.
@@ -126,6 +134,42 @@ export const sanitizeImageUrl = (url?: unknown): string | null => {
 };
 
 /**
+ * Memastikan FormData tidak pernah mengirim string rusak ("undefined", "null", "blob:")
+ * pada field image_url / banner_url, dan menghapus URL lama jika ada file gambar baru.
+ */
+export const sanitizeFormDataImageFields = (
+  fd: FormData,
+  fileFieldName = 'image'
+): FormData => {
+  const hasUploadedFile =
+    typeof File !== 'undefined' && fd.get(fileFieldName) instanceof File;
+
+  for (const key of ['image_url', 'banner_url'] as const) {
+    if (!fd.has(key)) continue;
+    const val = fd.get(key);
+    if (hasUploadedFile || typeof val !== 'string' || !sanitizeImageUrl(val)) {
+      fd.delete(key);
+    }
+  }
+
+  return fd;
+};
+
+/**
+ * Handler onError aman untuk elemen <img> agar URL mati (misal legacy /uploads/... 404)
+ * langsung fallback ke gambar placeholder tanpa memicu infinite loop.
+ */
+export const handleImageError = (
+  e: { currentTarget: HTMLImageElement },
+  fallback: string = DEFAULT_IMAGES.general
+): void => {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied === 'true') return;
+  img.dataset.fallbackApplied = 'true';
+  img.src = fallback;
+};
+
+/**
  * Normalisasi URL Gambar (Cloudinary / Local Backend / Fallback)
  * - Jika kosong/null atau bernilai rusak ("undefined", "null", "/undefined"), kembalikan fallback placeholder
  * - Jika preview lokal browser (blob: / data:), kembalikan langsung
@@ -134,7 +178,7 @@ export const sanitizeImageUrl = (url?: unknown): string | null => {
  */
 export const getImageUrl = (
   path?: string | null,
-  fallback = 'https://images.unsplash.com/photo-1537565266751-34feee3794b6?w=800'
+  fallback: string = DEFAULT_IMAGES.general
 ): string => {
   if (!path || typeof path !== 'string' || !path.trim()) {
     return fallback;

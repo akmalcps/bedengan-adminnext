@@ -5,7 +5,15 @@ import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Upload, Plus, X } from 'lucide-react';
 import { warungService } from '@/src/services/warungService';
 import { Warung } from '@/src/types/warung';
-import { sanitizePhoneInput, validatePhoneNumber, formatOperatingHours } from '@/src/utils/format';
+import {
+  sanitizePhoneInput,
+  validatePhoneNumber,
+  formatOperatingHours,
+  getImageUrl,
+  sanitizeImageUrl,
+  handleImageError,
+  DEFAULT_IMAGES,
+} from '@/src/utils/format';
 
 export default function WarungEdit() {
   const params = useParams();
@@ -26,7 +34,8 @@ export default function WarungEdit() {
         const data = await warungService.getById(id);
         if (data) {
           setFormData(data);
-          setImagePreview(data.image || '');
+          const cleanImage = sanitizeImageUrl(data.image);
+          setImagePreview(cleanImage ? getImageUrl(cleanImage, DEFAULT_IMAGES.warung) : '');
         } else {
           router.push('/admin/warung');
         }
@@ -156,8 +165,11 @@ export default function WarungEdit() {
 
       if (imageFile) {
         dataPayload.append('image', imageFile);
-      } else if (formData.image) {
-        dataPayload.append('image_url', formData.image);
+      } else {
+        const cleanImage = sanitizeImageUrl(formData.image);
+        if (cleanImage) {
+          dataPayload.append('image_url', cleanImage);
+        }
       }
 
       await warungService.update(id, dataPayload);
@@ -386,6 +398,7 @@ export default function WarungEdit() {
                 <img
                   src={imagePreview}
                   alt="Preview"
+                  onError={(e) => handleImageError(e, DEFAULT_IMAGES.warung)}
                   className="w-24 h-16 rounded-xl object-cover border border-[#d4e0d7]"
                 />
               )}

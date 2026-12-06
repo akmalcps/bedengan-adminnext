@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import { Application, ApplicationStatus } from '@/src/types/application';
+import { sanitizeImageUrl } from '@/src/utils/format';
 
 /**
  * Adapter untuk mengubah format database/backend catalog menjadi interface Application frontend
@@ -15,7 +16,16 @@ export const mapCatalogToApplication = (item: any): Application => {
   else if (item.category === 'warung') categoryLabel = 'Warung & Kuliner';
   else if (item.category === 'photographer') categoryLabel = 'Jasa Fotografi';
 
-  const imageList = item.image_url ? [item.image_url] : [];
+  const rawImages: unknown[] = Array.isArray(item.images)
+    ? item.images
+    : [item.image_url, item.banner_url, item.image, item.secure_url];
+  const imageList = Array.from(
+    new Set(
+      rawImages
+        .map((img) => sanitizeImageUrl(img))
+        .filter((img): img is string => Boolean(img))
+    )
+  );
 
   return {
     id: String(item.id),

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Search, Eye, Edit, Loader2 } from 'lucide-react';
 import { kawasanService } from '@/src/services/kawasanService';
 import { Kawasan } from '@/src/types/kawasan';
-import { getImageUrl } from '@/src/utils/format';
+import { DEFAULT_IMAGES, getImageUrl, handleImageError } from '@/src/utils/format';
 
 export default function KawasanList() {
   const [kawasans, setKawasans] = useState<Kawasan[]>([]);
@@ -87,8 +87,9 @@ export default function KawasanList() {
                   <tr key={kawasan.id} className="hover:bg-[#EEF5EA]/30 transition">
                     <td className="py-3.5 px-4 sm:px-6">
                       <img
-                        src={getImageUrl(kawasan.image)}
+                        src={getImageUrl(kawasan.image, DEFAULT_IMAGES.kawasan)}
                         alt={kawasan.name}
+                        onError={(e) => handleImageError(e, DEFAULT_IMAGES.kawasan)}
                         className="w-12 h-12 rounded-xl object-cover border border-[#d4e0d7]"
                       />
                     </td>

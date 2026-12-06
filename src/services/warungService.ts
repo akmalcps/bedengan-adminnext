@@ -1,6 +1,12 @@
 import { apiClient } from './apiClient';
 import { Warung } from '@/src/types/warung';
-import { ensureArray, formatOperatingHours, parseOperatingHours } from '@/src/utils/format';
+import {
+  ensureArray,
+  formatOperatingHours,
+  parseOperatingHours,
+  sanitizeFormDataImageFields,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 /**
  * Adapter untuk mengubah format database/backend catalog menjadi interface Warung frontend
@@ -10,13 +16,21 @@ export const mapCatalogToWarung = (item: any): Warung => {
   const statusStr = String(item.status || '').toLowerCase();
   const isActive = statusStr === 'approved' || statusStr === 'active';
 
+  const cleanImage =
+    sanitizeImageUrl(item.image_url) ||
+    sanitizeImageUrl(item.banner_url) ||
+    sanitizeImageUrl(item.image) ||
+    sanitizeImageUrl(item.secure_url) ||
+    sanitizeImageUrl(item.url) ||
+    '';
+
   return {
     id: String(item.id),
     name: item.name || '',
     description: item.description || '',
     whatsapp: item.contact_phone || item.whatsapp || '',
     address: item.location_note || item.address || '',
-    image: item.image_url || item.image || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+    image: cleanImage,
     openingTime,
     closingTime,
     tags: ensureArray(item.tags),
@@ -37,7 +51,7 @@ export const warungService = {
 
   getById: async (id: string): Promise<Warung | null> => {
     const response = await apiClient<any>(`/catalogs/${id}`);
-    const data = response.data || response;
+    const data = response?.data?.catalog || response?.data || response;
     if (!data) return null;
     return mapCatalogToWarung(data);
   },
@@ -49,10 +63,11 @@ export const warungService = {
       if (!data.has('category')) {
         data.append('category', 'warung');
       }
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const w = data as Omit<Warung, 'id'>;
-      body = JSON.stringify({
+      const cleanImage = sanitizeImageUrl(w.image);
+      const payload: Record<string, any> = {
         category: 'warung',
         name: w.name,
         description: w.description,
@@ -61,8 +76,11 @@ export const warungService = {
         operating_hours: formatOperatingHours(w.openingTime, w.closingTime),
         tags: Array.isArray(w.tags) ? w.tags.join(', ') : w.tags,
         status: w.status === 'active' ? 'approved' : 'pending',
-        image_url: w.image,
-      });
+      };
+      if (cleanImage) {
+        payload.image_url = cleanImage;
+      }
+      body = JSON.stringify(payload);
     }
 
     const response = await apiClient<any>('/catalogs', {
@@ -70,7 +88,7 @@ export const warungService = {
       body,
     });
 
-    const created = response.data || response;
+    const created = response?.data?.catalog || response?.data || response;
     return mapCatalogToWarung(created);
   },
 
@@ -81,7 +99,7 @@ export const warungService = {
       if (!data.has('category')) {
         data.append('category', 'warung');
       }
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const w = data as Partial<Warung>;
       const payload: Record<string, any> = {
@@ -101,8 +119,9 @@ export const warungService = {
       if (w.status !== undefined) {
         payload.status = w.status === 'active' ? 'approved' : 'pending';
       }
-      if (w.image !== undefined) {
-        payload.image_url = w.image;
+      const cleanImage = sanitizeImageUrl(w.image);
+      if (cleanImage) {
+        payload.image_url = cleanImage;
       }
 
       body = JSON.stringify(payload);
@@ -113,7 +132,7 @@ export const warungService = {
       body,
     });
 
-    const updated = response.data || response;
+    const updated = response?.data?.catalog || response?.data || response;
     return mapCatalogToWarung(updated);
   },
 

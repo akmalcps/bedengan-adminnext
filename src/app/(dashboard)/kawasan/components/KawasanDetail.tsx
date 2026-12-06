@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Edit, ArrowLeft, Loader2, Tent } from 'lucide-react';
 import { kawasanService } from '@/src/services/kawasanService';
 import { Kawasan } from '@/src/types/kawasan';
-import { getImageUrl } from '@/src/utils/format';
+import { DEFAULT_IMAGES, getImageUrl, handleImageError } from '@/src/utils/format';
 
 export default function KawasanDetail() {
   const params = useParams();
@@ -71,8 +71,9 @@ export default function KawasanDetail() {
       <div className="bg-white rounded-2xl border border-[#d4e0d7] p-6 sm:p-8 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row gap-5 items-start">
           <img
-            src={getImageUrl(kawasan.image)}
+            src={getImageUrl(kawasan.image, DEFAULT_IMAGES.kawasan)}
             alt={kawasan.name}
+            onError={(e) => handleImageError(e, DEFAULT_IMAGES.kawasan)}
             className="w-32 h-28 rounded-2xl object-cover border border-[#d4e0d7] shrink-0"
           />
           <div className="space-y-2">

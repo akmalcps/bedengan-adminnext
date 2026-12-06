@@ -1,6 +1,10 @@
 import { apiClient } from './apiClient';
 import { Fotografer, FotograferServiceItem } from '@/src/types/fotografer';
-import { ensureArray } from '@/src/utils/format';
+import {
+  ensureArray,
+  sanitizeFormDataImageFields,
+  sanitizeImageUrl,
+} from '@/src/utils/format';
 
 /**
  * Adapter untuk mengubah format database/backend catalog menjadi interface Fotografer frontend
@@ -25,7 +29,20 @@ export const mapCatalogToFotografer = (item: any): Fotografer => {
     }));
   }
 
-  const mainImage = item.image_url || item.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500';
+  const mainImage =
+    sanitizeImageUrl(item.image_url) ||
+    sanitizeImageUrl(item.banner_url) ||
+    sanitizeImageUrl(item.profileImage) ||
+    sanitizeImageUrl(item.image) ||
+    sanitizeImageUrl(item.secure_url) ||
+    sanitizeImageUrl(item.url) ||
+    '';
+
+  const sanitizedGallery = Array.isArray(item.gallery)
+    ? item.gallery
+        .map((g: unknown) => sanitizeImageUrl(g))
+        .filter((g: string | null): g is string => Boolean(g))
+    : [];
 
   return {
     id: String(item.id),
@@ -36,7 +53,7 @@ export const mapCatalogToFotografer = (item: any): Fotografer => {
     location: item.location_note || item.location || 'Malang Raya',
     description: item.description || '',
     profileImage: mainImage,
-    gallery: Array.isArray(item.gallery) && item.gallery.length > 0 ? item.gallery : [mainImage],
+    gallery: sanitizedGallery.length > 0 ? sanitizedGallery : mainImage ? [mainImage] : [],
     services,
     status: isActive ? 'active' : 'inactive',
     updatedAt: item.updated_at || item.created_at || new Date().toISOString(),
@@ -55,7 +72,7 @@ export const fotograferService = {
 
   getById: async (id: string): Promise<Fotografer | null> => {
     const response = await apiClient<any>(`/catalogs/${id}`);
-    const data = response.data || response;
+    const data = response?.data?.catalog || response?.data || response;
     if (!data) return null;
     return mapCatalogToFotografer(data);
   },
@@ -67,13 +84,14 @@ export const fotograferService = {
       if (!data.has('category')) {
         data.append('category', 'photographer');
       }
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const f = data as Omit<Fotografer, 'id'>;
       const serviceNames = (f.services || []).map((s) => s.name).filter(Boolean);
       const startingPrice = f.services && f.services.length > 0 ? `Mulai ${f.services[0].startingPrice}` : 'Mulai Rp 150.000';
+      const cleanProfileImage = sanitizeImageUrl(f.profileImage);
 
-      body = JSON.stringify({
+      const payload: Record<string, any> = {
         category: 'photographer',
         name: f.name,
         description: f.description,
@@ -83,8 +101,12 @@ export const fotograferService = {
         tags: serviceNames.join(', '),
         price_text: startingPrice,
         status: f.status === 'active' ? 'approved' : 'pending',
-        image_url: f.profileImage,
-      });
+      };
+      if (cleanProfileImage) {
+        payload.image_url = cleanProfileImage;
+      }
+
+      body = JSON.stringify(payload);
     }
 
     const response = await apiClient<any>('/catalogs', {
@@ -92,7 +114,7 @@ export const fotograferService = {
       body,
     });
 
-    const created = response.data || response;
+    const created = response?.data?.catalog || response?.data || response;
     return mapCatalogToFotografer(created);
   },
 
@@ -103,7 +125,7 @@ export const fotograferService = {
       if (!data.has('category')) {
         data.append('category', 'photographer');
       }
-      body = data;
+      body = sanitizeFormDataImageFields(data);
     } else {
       const f = data as Partial<Fotografer>;
       const payload: Record<string, any> = {
@@ -125,8 +147,9 @@ export const fotograferService = {
       if (f.status !== undefined) {
         payload.status = f.status === 'active' ? 'approved' : 'pending';
       }
-      if (f.profileImage !== undefined) {
-        payload.image_url = f.profileImage;
+      const cleanProfileImage = sanitizeImageUrl(f.profileImage);
+      if (cleanProfileImage) {
+        payload.image_url = cleanProfileImage;
       }
 
       body = JSON.stringify(payload);
@@ -137,7 +160,7 @@ export const fotograferService = {
       body,
     });
 
-    const updated = response.data || response;
+    const updated = response?.data?.catalog || response?.data || response;
     return mapCatalogToFotografer(updated);
   },
 

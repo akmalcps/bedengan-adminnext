@@ -5,6 +5,7 @@ import {
   ensureArray,
   formatOperatingHours,
   parseOperatingHours,
+  sanitizeFormDataImageFields,
   sanitizeImageUrl,
 } from '@/src/utils/format';
 
@@ -16,19 +17,7 @@ const sanitizeRentalFormData = (fd: FormData): FormData => {
   if (!fd.has('category')) {
     fd.append('category', 'rental');
   }
-
-  const hasUploadedBannerFile =
-    typeof File !== 'undefined' && fd.get('image') instanceof File;
-
-  for (const key of ['image_url', 'banner_url'] as const) {
-    if (!fd.has(key)) continue;
-    const val = fd.get(key);
-    if (hasUploadedBannerFile || typeof val !== 'string' || !sanitizeImageUrl(val)) {
-      fd.delete(key);
-    }
-  }
-
-  return fd;
+  return sanitizeFormDataImageFields(fd, 'image');
 };
 
 /**

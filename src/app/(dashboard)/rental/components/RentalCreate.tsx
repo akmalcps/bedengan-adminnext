@@ -6,10 +6,12 @@ import { Plus, Trash2, ArrowLeft, Loader2, Upload, Camera, X } from 'lucide-reac
 import { rentalService } from '@/src/services/rentalService';
 import { RentalItemSub } from '@/src/types/rental';
 import {
+  DEFAULT_IMAGES,
   sanitizePhoneInput,
   validatePhoneNumber,
   formatOperatingHours,
   getImageUrl,
+  handleImageError,
   sanitizeImageUrl,
 } from '@/src/utils/format';
 
@@ -424,6 +426,7 @@ export default function RentalCreate() {
                   <img
                     src={bannerPreview}
                     alt="Preview"
+                    onError={(e) => handleImageError(e, DEFAULT_IMAGES.rental)}
                     className="w-20 h-14 rounded-lg object-cover border border-[#d4e0d7]"
                   />
                 )}
@@ -471,6 +474,7 @@ export default function RentalCreate() {
                               <img
                                 src={previewUrl}
                                 alt={item.name || `Item ${index + 1}`}
+                                onError={(e) => handleImageError(e, DEFAULT_IMAGES.rental)}
                                 className="w-full h-full object-cover"
                               />
                               <button

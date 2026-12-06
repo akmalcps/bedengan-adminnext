@@ -5,12 +5,20 @@ import { useRouter } from 'next/navigation';
 import { Plus, Trash2, ArrowLeft, Loader2, Upload } from 'lucide-react';
 import { fotograferService } from '@/src/services/fotograferService';
 import { FotograferServiceItem } from '@/src/types/fotografer';
-import { sanitizePhoneInput, validatePhoneNumber } from '@/src/utils/format';
+import {
+  DEFAULT_IMAGES,
+  getImageUrl,
+  handleImageError,
+  sanitizeImageUrl,
+  sanitizePhoneInput,
+  validatePhoneNumber,
+} from '@/src/utils/format';
 
 export default function FotograferCreate() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [profilePreview, setProfilePreview] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     name: '',
@@ -71,7 +79,7 @@ export default function FotograferCreate() {
       });
       setProfileImageFile(file);
       const objectUrl = URL.createObjectURL(file);
-      setFormData((prev) => ({ ...prev, profileImage: objectUrl }));
+      setProfilePreview(objectUrl);
     }
   };
 
@@ -169,13 +177,26 @@ export default function FotograferCreate() {
     try {
       if (profileImageFile) {
         const payload = new FormData();
+        const serviceNames = (formData.services || []).map((s) => s.name.trim()).filter(Boolean);
+        const startingPrice =
+          formData.services && formData.services.length > 0
+            ? `Mulai ${formData.services[0].startingPrice}`
+            : 'Mulai Rp 150.000';
+        const backendStatus = formData.status === 'active' ? 'approved' : 'pending';
+
+        payload.append('category', 'photographer');
         payload.append('name', formData.name.trim());
+        payload.append('social_handle', formData.instagramUsername.trim());
         payload.append('instagramUsername', formData.instagramUsername.trim());
         payload.append('instagramUrl', formData.instagramUrl.trim());
+        payload.append('contact_phone', formData.whatsapp.trim());
         payload.append('whatsapp', formData.whatsapp.trim());
+        payload.append('location_note', formData.location.trim());
         payload.append('location', formData.location.trim());
         payload.append('description', formData.description.trim());
-        payload.append('status', formData.status);
+        payload.append('tags', serviceNames.join(', '));
+        payload.append('price_text', startingPrice);
+        payload.append('status', backendStatus);
         payload.append('services', JSON.stringify(formData.services));
         payload.append('image', profileImageFile);
         await fotograferService.create(payload as any);
@@ -188,6 +209,10 @@ export default function FotograferCreate() {
           whatsapp: formData.whatsapp.trim(),
           location: formData.location.trim(),
           description: formData.description.trim(),
+          profileImage: sanitizeImageUrl(formData.profileImage) || '',
+          gallery: formData.gallery
+            .map((g) => sanitizeImageUrl(g))
+            .filter((g): g is string => Boolean(g)),
         });
       }
       router.push('/admin/fotografer');
@@ -348,10 +373,11 @@ export default function FotograferCreate() {
                     className="hidden"
                   />
                 </label>
-                {formData.profileImage && (
+                {profilePreview && (
                   <img
-                    src={formData.profileImage}
+                    src={profilePreview}
                     alt="Preview"
+                    onError={(e) => handleImageError(e, DEFAULT_IMAGES.fotografer)}
                     className="w-16 h-16 rounded-full object-cover border border-[#d4e0d7]"
                   />
                 )}
@@ -378,8 +404,9 @@ export default function FotograferCreate() {
                 {formData.gallery.map((img, i) => (
                   <div key={i} className="relative group">
                     <img
-                      src={img}
+                      src={getImageUrl(img, DEFAULT_IMAGES.fotografer)}
                       alt="Gallery"
+                      onError={(e) => handleImageError(e, DEFAULT_IMAGES.fotografer)}
                       className="w-20 h-20 rounded-xl object-cover border border-[#d4e0d7]"
                     />
                     <button
