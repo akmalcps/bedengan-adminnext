@@ -77,9 +77,16 @@ export const applicationService = {
     }
     return mapped;
   },
+
+  deleteApplication: async (id: string): Promise<void> => {
+    await apiClient<void>(`/registrations/${id}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 export const getApplications = applicationService.getApplications;
 export const getApplicationById = applicationService.getApplicationById;
 export const approveApplication = applicationService.approveApplication;
 export const rejectApplication = applicationService.rejectApplication;
+export const deleteApplication = applicationService.deleteApplication;
