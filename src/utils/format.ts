@@ -203,7 +203,8 @@ export const getImageUrl = (
   }
 
   // Jika path lokal backend (/uploads/...)
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_URL || 'https://bedengan-be-production.up.railway.app/api';
   const backendOrigin = apiUrl.replace(/\/api\/?$/, '');
 
   if (clean.startsWith('/')) {

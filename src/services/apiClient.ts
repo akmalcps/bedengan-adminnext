@@ -1,4 +1,5 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'https://bedengan-be-production.up.railway.app/api';
 
 export class ApiError extends Error {
   status: number;
