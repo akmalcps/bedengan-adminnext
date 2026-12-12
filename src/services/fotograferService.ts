@@ -18,15 +18,24 @@ export const mapCatalogToFotografer = (item: any): Fotografer => {
 
   let services: FotograferServiceItem[] = [];
   if (Array.isArray(item.services) && item.services.length > 0) {
-    services = item.services;
-  } else if (tagsList.length > 0) {
-    services = tagsList.map((tag, idx) => ({
-      id: `${item.id}-${idx}`,
-      name: `Paket ${tag}`,
-      description: item.description || 'Layanan pemotretan outdoor Bedengan.',
-      startingPrice: item.price_text || '150000',
-      status: 'active',
+    services = item.services.map((s: any, idx: number) => ({
+      ...s,
+      id: String(s.id || `${item.id}-${idx}`),
+      name: String(s.name || '').replace(/^(paket\s+)+/i, 'Paket '),
+      startingPrice: String(s.startingPrice ?? s.starting_price ?? item.price_text ?? '150000').replace(/\D/g, '') || '0',
     }));
+  } else if (tagsList.length > 0) {
+    const parsedPrice = String(item.price_text || '150000').replace(/\D/g, '') || '150000';
+    services = tagsList.map((tag, idx) => {
+      const cleanTag = String(tag).trim().replace(/^(paket\s+)+/i, '');
+      return {
+        id: `${item.id}-${idx}`,
+        name: /^paket\s+/i.test(String(tag).trim()) ? String(tag).trim().replace(/^(paket\s+)+/i, 'Paket ') : `Paket ${cleanTag}`,
+        description: item.description || 'Layanan pemotretan outdoor Bedengan.',
+        startingPrice: parsedPrice,
+        status: 'active',
+      };
+    });
   }
 
   const mainImage =

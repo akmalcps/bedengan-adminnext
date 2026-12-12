@@ -1,7 +1,13 @@
 export const formatRupiah = (number?: number | string | null): string => {
   if (number === undefined || number === null || number === '') return 'Rp0';
-  
-  const num = typeof number === 'string' ? parseFloat(number) : number;
+
+  let num: number;
+  if (typeof number === 'string') {
+    const cleaned = number.replace(/[^\d-]/g, '');
+    num = cleaned ? parseFloat(cleaned) : NaN;
+  } else {
+    num = number;
+  }
   if (isNaN(num)) return 'Rp0';
 
   return new Intl.NumberFormat('id-ID', {
@@ -10,6 +16,17 @@ export const formatRupiah = (number?: number | string | null): string => {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(num);
+};
+
+export const parseNumericString = (value: string): string => {
+  return value.replace(/\D/g, '');
+};
+
+export const formatThousandSeparator = (value?: string | number | null): string => {
+  if (value === undefined || value === null || value === '') return '';
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  return Number(digits).toLocaleString('id-ID');
 };
 
 export const formatDate = (dateString?: string | null): string => {

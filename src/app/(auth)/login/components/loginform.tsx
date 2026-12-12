@@ -131,7 +131,7 @@ export default function LoginForm() {
         )}
       </div>
 
-      {/* Checkbox & Lupa Password */}
+      {/* Checkbox */}
       <div className="flex items-center justify-between mt-1 mb-5">
         <label className="flex items-center cursor-pointer select-none">
           <input
@@ -142,13 +142,6 @@ export default function LoginForm() {
           />
           <span className="text-xs text-gray-600 ml-2">Ingat saya</span>
         </label>
-        <a
-          href="#"
-          className="text-xs font-bold text-[#629227] hover:underline"
-          onClick={(e) => e.preventDefault()}
-        >
-          Lupa password?
-        </a>
       </div>
 
       {/* Submit Button */}

@@ -178,7 +178,9 @@ export default function FotograferDetail() {
                   className="p-3.5 rounded-xl border border-[#d4e0d7] hover:border-[#85BB45] transition flex flex-col justify-between gap-2"
                 >
                   <div>
-                    <h5 className="font-semibold text-xs text-[#1C2B20]">{s.name}</h5>
+                    <h5 className="font-semibold text-xs text-[#1C2B20]">
+                      {s.name.replace(/^(paket\s+)+/i, 'Paket ')}
+                    </h5>
                     <p className="text-[11px] text-[#4a5c50] mt-0.5">{s.description}</p>
                   </div>
                   <div className="text-xs font-bold text-[#3F6900]">

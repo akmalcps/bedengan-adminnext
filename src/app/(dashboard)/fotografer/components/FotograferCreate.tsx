@@ -7,8 +7,10 @@ import { fotograferService } from '@/src/services/fotograferService';
 import { FotograferServiceItem } from '@/src/types/fotografer';
 import {
   DEFAULT_IMAGES,
+  formatThousandSeparator,
   getImageUrl,
   handleImageError,
+  parseNumericString,
   sanitizeImageUrl,
   sanitizePhoneInput,
   validatePhoneNumber,
@@ -469,19 +471,29 @@ export default function FotograferCreate() {
                       </div>
                       <div className="sm:col-span-3 space-y-1">
                         <label className="text-[11px] font-semibold text-[#8b9d91]">
-                          Mulai Dari (Rp)
+                          Mulai Dari
                         </label>
-                        <input
-                          type="number"
-                          value={s.startingPrice}
-                          onChange={(e) =>
-                            handleServiceChange(s.id, 'startingPrice', e.target.value)
-                          }
-                          placeholder="500000"
-                          className={`w-full px-3 py-1.5 bg-white border rounded-lg text-xs ${
-                            errors[`service_${index}_price`] ? 'border-red-500' : 'border-[#d4e0d7]'
-                          }`}
-                        />
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3 text-xs font-semibold text-[#4a5c50] pointer-events-none">
+                            Rp
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formatThousandSeparator(s.startingPrice)}
+                            onChange={(e) =>
+                              handleServiceChange(
+                                s.id,
+                                'startingPrice',
+                                parseNumericString(e.target.value)
+                              )
+                            }
+                            placeholder="500.000"
+                            className={`w-full pl-9 pr-3 py-1.5 bg-white border rounded-lg text-xs ${
+                              errors[`service_${index}_price`] ? 'border-red-500' : 'border-[#d4e0d7]'
+                            }`}
+                          />
+                        </div>
                       </div>
                       <div className="sm:col-span-1 flex justify-end pb-0.5">
                         <button
